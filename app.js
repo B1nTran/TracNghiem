@@ -8,6 +8,7 @@
 
   const STORAGE_THEME = "tracnghiem_theme";
   const STORAGE_ANSWERS = "tracnghiem_answers";
+  const STORAGE_VIEW_MODE = "tracnghiem_view_mode";
 
   // Safe storage wrapper so private browsing does not crash
   const store = {
@@ -26,9 +27,16 @@
     }
   };
 
+  let savedViewMode = "scroll";
+  try {
+    const rawMode = localStorage.getItem(STORAGE_VIEW_MODE);
+    if (rawMode === "single" || rawMode === "scroll") savedViewMode = rawMode;
+  } catch (_) {}
+
   const state = {
     answers: store.get(STORAGE_ANSWERS, {}),
     view: "home",
+    viewMode: savedViewMode,
     modeTitle: "Tất cả 300 câu",
     baseList: [],
     activeList: [],
@@ -64,9 +72,12 @@
     quizPos: $("quiz-pos"),
     quizRight: $("quiz-right"),
     quizWrong: $("quiz-wrong"),
+    modeSwitch: $("mode-switch"),
     btnShuffle: $("btn-shuffle"),
     btnResetChapter: $("btn-reset-chapter"),
     quizProgressBar: $("quiz-progress-bar"),
+    questionCard: $("question-card"),
+    scrollList: $("scroll-list"),
     qBadgeNum: $("q-badge-num"),
     qBadgeCh: $("q-badge-ch"),
     qText: $("q-text"),
@@ -242,27 +253,46 @@
       }
     }
     el.quizChapterName.textContent = state.modeTitle;
-    el.quizPos.textContent = `Câu ${state.currentIndex + 1}/${total}`;
+    el.quizPos.textContent =
+      state.viewMode === "scroll"
+        ? `Đã làm ${answered}/${total}`
+        : `Câu ${state.currentIndex + 1}/${total}`;
     el.quizRight.textContent = right;
     el.quizWrong.textContent = wrong;
     el.quizProgressBar.style.width = `${total ? Math.round((answered / total) * 100) : 0}%`;
   }
 
-  function renderQuiz() {
-    const q = state.activeList[state.currentIndex];
-    if (!q) return;
+  function renderModeSwitch() {
+    for (const btn of el.modeSwitch.querySelectorAll(".mode-btn")) {
+      btn.classList.toggle("active", btn.dataset.mode === state.viewMode);
+    }
+  }
 
-    renderQuizStats();
-
+  function renderQuestionInto(cardEl, q, onAfterChange) {
     const ch = CHAPTER_MAP[q.ch];
-    el.qBadgeNum.textContent = `Câu ${q.id}`;
-    el.qBadgeCh.textContent = ch ? `Ch.${ch.id}: ${ch.short}` : "";
-    el.qText.textContent = q.q;
-
     const answered = isAnswered(q);
     const chosen = state.answers[q.id];
 
-    el.optionsList.innerHTML = "";
+    cardEl.innerHTML = "";
+
+    const badges = document.createElement("div");
+    badges.className = "q-badges";
+    badges.innerHTML = `
+      <span class="badge badge-primary">Câu ${q.id}</span>
+      <span class="badge badge-muted">${ch ? `Ch.${ch.id}: ${ch.short}` : ""}</span>
+    `;
+    cardEl.appendChild(badges);
+
+    const qHeading = document.createElement("h2");
+    qHeading.className = "q-text";
+    qHeading.textContent = q.q;
+    cardEl.appendChild(qHeading);
+
+    const optsWrap = document.createElement("div");
+    optsWrap.className = "options-list";
+    optsWrap.setAttribute("role", "radiogroup");
+    optsWrap.setAttribute("aria-label", "Các phương án trả lời");
+
     q.opts.forEach((optText, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -279,37 +309,101 @@
         <span class="opt-label">${optText}</span>
       `;
       if (!answered) {
-        btn.addEventListener("click", () => selectAnswer(q, idx));
+        btn.addEventListener("click", () => {
+          state.answers[q.id] = idx;
+          saveAnswers();
+          onAfterChange();
+        });
       }
-      el.optionsList.appendChild(btn);
+      optsWrap.appendChild(btn);
     });
+    cardEl.appendChild(optsWrap);
 
     if (answered) {
       const right = chosen === q.ans;
-      el.explanationBox.classList.remove("hidden", "exp-right", "exp-wrong");
-      el.explanationBox.classList.add(right ? "exp-right" : "exp-wrong");
-      el.expStatus.textContent = right
+      const expBox = document.createElement("div");
+      expBox.className = `explanation-box ${right ? "exp-right" : "exp-wrong"}`;
+      expBox.setAttribute("aria-live", "polite");
+
+      const expHeader = document.createElement("div");
+      expHeader.className = "exp-header";
+      const statusSpan = document.createElement("span");
+      statusSpan.className = "exp-status";
+      statusSpan.textContent = right
         ? `Chính xác! (Đáp án ${LETTERS[q.ans]})`
         : `Chưa đúng · Đáp án đúng là ${LETTERS[q.ans]}`;
-      el.expText.textContent = q.exp;
-    } else {
-      el.explanationBox.classList.add("hidden");
+
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "link-btn";
+      retryBtn.textContent = "Làm lại câu này";
+      retryBtn.addEventListener("click", () => {
+        delete state.answers[q.id];
+        saveAnswers();
+        onAfterChange();
+      });
+
+      expHeader.appendChild(statusSpan);
+      expHeader.appendChild(retryBtn);
+
+      const expP = document.createElement("p");
+      expP.className = "exp-text";
+      expP.textContent = q.exp;
+
+      expBox.appendChild(expHeader);
+      expBox.appendChild(expP);
+      cardEl.appendChild(expBox);
+    }
+  }
+
+  function scrollToCardById(qId, instant) {
+    const target = document.getElementById(`q-card-${qId}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: instant ? "instant" : "smooth", block: "start" });
+    target.classList.remove("flash-highlight");
+    void target.offsetWidth;
+    target.classList.add("flash-highlight");
+    setTimeout(() => target.classList.remove("flash-highlight"), 1100);
+  }
+
+  function renderQuiz() {
+    renderModeSwitch();
+    renderQuizStats();
+
+    const isScroll = state.viewMode === "scroll";
+    el.questionCard.classList.toggle("hidden", isScroll);
+    el.scrollList.classList.toggle("hidden", !isScroll);
+    el.btnPrev.classList.toggle("hidden", isScroll);
+    el.btnNext.classList.toggle("hidden", isScroll);
+
+    if (!isScroll) {
+      const q = state.activeList[state.currentIndex];
+      if (!q) return;
+      renderQuestionInto(el.questionCard, q, renderQuiz);
+      el.btnPrev.disabled = state.currentIndex === 0;
+      el.btnNext.disabled = state.currentIndex >= state.activeList.length - 1;
+      return;
     }
 
-    el.btnPrev.disabled = state.currentIndex === 0;
-    el.btnNext.disabled = state.currentIndex >= state.activeList.length - 1;
+    el.scrollList.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    state.activeList.forEach((q, idx) => {
+      const card = document.createElement("article");
+      card.id = `q-card-${q.id}`;
+      card.className = "card question-card scroll-item";
+      const refreshCard = () => {
+        state.currentIndex = idx;
+        renderQuestionInto(card, q, refreshCard);
+        renderQuizStats();
+      };
+      renderQuestionInto(card, q, refreshCard);
+      frag.appendChild(card);
+    });
+    el.scrollList.appendChild(frag);
   }
 
   function selectAnswer(q, idx) {
     state.answers[q.id] = idx;
-    saveAnswers();
-    renderQuiz();
-  }
-
-  function retryCurrentQuestion() {
-    const q = state.activeList[state.currentIndex];
-    if (!q) return;
-    delete state.answers[q.id];
     saveAnswers();
     renderQuiz();
   }
@@ -364,7 +458,11 @@
       btn.addEventListener("click", () => {
         state.currentIndex = idx;
         closeGridModal();
-        renderQuiz();
+        if (state.viewMode === "scroll") {
+          scrollToCardById(q.id, false);
+        } else {
+          renderQuiz();
+        }
       });
       el.gridNumbers.appendChild(btn);
     });
@@ -498,7 +596,19 @@
       }
     });
 
-    el.btnRetryQ.addEventListener("click", retryCurrentQuestion);
+    el.modeSwitch.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn || btn.dataset.mode === state.viewMode) return;
+      state.viewMode = btn.dataset.mode;
+      try {
+        localStorage.setItem(STORAGE_VIEW_MODE, state.viewMode);
+      } catch (_) {}
+      renderQuiz();
+      if (state.viewMode === "scroll" && state.activeList[state.currentIndex]) {
+        scrollToCardById(state.activeList[state.currentIndex].id, true);
+      }
+    });
+
     el.btnShuffle.addEventListener("click", toggleShuffle);
     el.btnResetChapter.addEventListener("click", resetActiveList);
 
