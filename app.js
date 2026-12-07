@@ -6,6 +6,49 @@
   const CHAPTER_MAP = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
   const LETTERS = ["A", "B", "C", "D"];
 
+  const CHAPTER_VISUALS = {
+    1: {
+      accent: "#e11d48",
+      bg: "rgba(225, 29, 72, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/><path d="M7 12h2.5l1.5-3 2 6 1.5-3H17"/></svg>'
+    },
+    2: {
+      accent: "#0284c7",
+      bg: "rgba(2, 132, 199, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7"/><path d="M12 10l-4 3v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5c0-2 2-4 6-4"/><path d="M12 10l4 3v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-5c0-2-2-4-6-4"/></svg>'
+    },
+    3: {
+      accent: "#4f46e5",
+      bg: "rgba(79, 70, 229, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-3 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-3-7-6-11z"/><path d="M9 15c1.5 1 4.5 1 6 0"/></svg>'
+    },
+    4: {
+      accent: "#d97706",
+      bg: "rgba(217, 119, 6, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="11" rx="2"/><path d="M12 6v5M9.5 8.5h5M12 14v7M9 21h6"/></svg>'
+    },
+    5: {
+      accent: "#9333ea",
+      bg: "rgba(147, 51, 234, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4a4.5 4.5 0 0 0-4 6.5A4 4 0 0 0 6 18h6V4h-2.5z"/><path d="M14.5 4a4.5 4.5 0 0 1 4 6.5A4 4 0 0 1 18 18h-6V4h2.5z"/></svg>'
+    },
+    6: {
+      accent: "#0d9488",
+      bg: "rgba(13, 148, 136, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>'
+    },
+    7: {
+      accent: "#ea580c",
+      bg: "rgba(234, 88, 12, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-4.5 8A2 2 0 0 0 7.2 19h9.6a2 2 0 0 0 1.7-3L14 8V3"/><path d="M7.5 14h9"/></svg>'
+    },
+    8: {
+      accent: "#16a34a",
+      bg: "rgba(22, 163, 74, 0.12)",
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M8 7c0-1.5 2-2.5 4-2.5s4 1 4 2.5-4 2.5-4 4 4 2.5 4 4-2 2.5-4 2.5-4-1-4-2.5"/></svg>'
+    }
+  };
+
   const STORAGE_THEME = "tracnghiem_theme";
   const STORAGE_ANSWERS = "tracnghiem_answers";
   const STORAGE_VIEW_MODE = "tracnghiem_view_mode";
@@ -190,14 +233,20 @@
       const chRight = chQs.filter((q) => isAnswered(q) && isCorrect(q)).length;
       const chPct = chQs.length ? Math.round((chAns / chQs.length) * 100) : 0;
 
+      const vis = CHAPTER_VISUALS[ch.id] || { accent: "var(--primary)", bg: "var(--primary-soft)", svg: "" };
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "card chapter-card";
+      btn.style.setProperty("--ch-accent", vis.accent);
+      btn.style.setProperty("--ch-bg", vis.bg);
       btn.innerHTML = `
         <div class="chapter-top">
-          <div>
-            <span class="chapter-num">Chương ${ch.id}</span>
-            <div class="chapter-name">${ch.name}</div>
+          <div class="chapter-head-left">
+            <span class="ch-illus" aria-hidden="true">${vis.svg}</span>
+            <div>
+              <span class="chapter-num">Chương ${ch.id}</span>
+              <div class="chapter-name">${ch.name}</div>
+            </div>
           </div>
           <span class="chapter-count">${chAns}/${chQs.length}</span>
         </div>
@@ -275,11 +324,12 @@
 
     cardEl.innerHTML = "";
 
+    const vis = CHAPTER_VISUALS[q.ch] || { accent: "var(--primary)", svg: "" };
     const badges = document.createElement("div");
     badges.className = "q-badges";
     badges.innerHTML = `
       <span class="badge badge-primary">Câu ${q.id}</span>
-      <span class="badge badge-muted">${ch ? `Ch.${ch.id}: ${ch.short}` : ""}</span>
+      <span class="badge badge-muted" style="--ch-accent: ${vis.accent}"><span class="q-illus" aria-hidden="true">${vis.svg}</span>${ch ? `Ch.${ch.id}: ${ch.short}` : ""}</span>
     `;
     cardEl.appendChild(badges);
 
@@ -542,10 +592,11 @@
         })
         .join("");
 
+      const vis = CHAPTER_VISUALS[q.ch] || { accent: "var(--primary)", svg: "" };
       item.innerHTML = `
         <div class="q-badges">
           <span class="badge badge-primary">Câu ${q.id}</span>
-          <span class="badge badge-muted">${ch ? ch.short : ""}</span>
+          <span class="badge badge-muted" style="--ch-accent: ${vis.accent}"><span class="q-illus" aria-hidden="true">${vis.svg}</span>${ch ? ch.short : ""}</span>
         </div>
         <div class="lookup-item-q">${q.q}</div>
         <div class="lookup-opts">${optsHtml}</div>
