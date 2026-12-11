@@ -424,8 +424,8 @@
   </main>
 
   <!-- Modal: Add or Edit Student Record -->
-  <div id="edit-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeModal()">
-    <div class="w-full max-w-md glass-panel rounded-3xl p-6 space-y-4" onclick="event.stopPropagation()">
+  <div id="edit-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onmousedown="if (event.target === this) closeModal()">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-6 space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="modal-title" class="text-base font-bold text-white">Chỉnh Sửa Bài Thi</h3>
         <button onclick="closeModal()" class="btn btn-glass w-8 h-8 text-xs">✕</button>
