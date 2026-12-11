@@ -399,7 +399,10 @@
     el.className = "fixed inset-0 z-[60] h-[100dvh] bg-[#050508] flex flex-col items-center justify-center p-3 sm:p-4 transition-all duration-300";
     el.style.opacity = "1";
     el.innerHTML = `
-      <div class="w-full max-w-5xl flex items-center justify-end gap-3 mb-2 sm:mb-3">
+      <div class="w-full max-w-5xl flex items-center justify-end gap-2 sm:gap-3 mb-2 sm:mb-3">
+        <button type="button" id="xmas-mute-btn" class="btn btn-glass px-3.5 sm:px-4 py-1.5 text-xs">
+          Tắt trong 1 tiếng
+        </button>
         <button type="button" id="xmas-skip-btn" class="btn btn-glass px-3.5 sm:px-4 py-1.5 text-xs">
           Bỏ qua (Esc)
         </button>
@@ -417,6 +420,12 @@
     document.body.appendChild(el);
     overlayEl = el;
 
+    document.getElementById("xmas-mute-btn")?.addEventListener("click", () => {
+      try {
+        localStorage.setItem("xmas_intro_mute_until", String(Date.now() + 3600000));
+      } catch {}
+      close();
+    });
     document.getElementById("xmas-skip-btn")?.addEventListener("click", close);
     document.getElementById("xmas-enter-btn")?.addEventListener("click", close);
 
@@ -520,5 +529,11 @@
   }
 
   window.__xmasIntro = { open, close };
-  open();
+  let mutedUntil = 0;
+  try {
+    mutedUntil = Number(localStorage.getItem("xmas_intro_mute_until") || 0);
+  } catch {}
+  if (Date.now() >= mutedUntil) {
+    open();
+  }
 })();
