@@ -56,6 +56,7 @@
     PLAYER: "tin12_player",
     DRAFT: `${STORAGE_PREFIX}_draft_v1`,
     LOCAL_LB: `${STORAGE_PREFIX}_local_leaderboard_v1`,
+    WRONG_BANK: `${STORAGE_PREFIX}_wrong_v1`,
     DEVICE_ID: "tin12_device_id_v1"
   };
 
@@ -68,7 +69,8 @@
     player: savedPlayer,
     clientIp: "",
     editingProfile: !savedPlayer.name,
-    mode: "full", // "full" | "lesson" | "retry"
+    mode: "full", // "full" | "lesson" | "retry" | "wrong_bank"
+    shuffleQuestions: false,
     activeLessonId: null,
     questions: [],
     answers: {},
@@ -333,6 +335,42 @@
     return { ...draft, questions: qs };
   }
 
+  function getWrongBankIds() {
+    const raw = loadJSON(STORAGE_KEYS.WRONG_BANK, []);
+    const valid = new Set([...ALL_QUESTIONS, ...QUIZ_15M_QUESTIONS].map((q) => q.id));
+    return Array.isArray(raw) ? raw.filter((id) => valid.has(id)) : [];
+  }
+
+  function updateWrongBank(questions, perQuestion) {
+    const set = new Set(getWrongBankIds());
+    questions.forEach((q) => {
+      if (perQuestion[q.id]?.isFullCorrect) set.delete(q.id);
+      else set.add(q.id);
+    });
+    saveJSON(STORAGE_KEYS.WRONG_BANK, Array.from(set));
+  }
+
+  function clearWrongBank() {
+    localStorage.removeItem(STORAGE_KEYS.WRONG_BANK);
+    showToast("Đã xóa sổ tay câu hay sai.", "info");
+    render();
+  }
+
+  function toggleShuffleQuestions() {
+    state.shuffleQuestions = !state.shuffleQuestions;
+    showToast(state.shuffleQuestions ? "Đã bật trộn thứ tự câu hỏi" : "Đã tắt trộn câu (theo thứ tự đề cương)", "info");
+    render();
+  }
+
+  function shuffleList(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
   function startQuiz(mode, lessonId = null, customQuestions = null) {
     if (state.editingProfile) {
       syncInputsToPlayer();
@@ -359,6 +397,13 @@
 
     if (customQuestions) {
       state.questions = customQuestions;
+    } else if (mode === "wrong_bank") {
+      const ids = getWrongBankIds();
+      state.questions = ids.map(findQuestionById).filter(Boolean);
+      if (state.questions.length === 0) {
+        showToast("Sổ tay câu hay sai đang trống!", "info");
+        return;
+      }
     } else if (mode === "quiz15") {
       state.questions = [...QUIZ_15M_QUESTIONS];
     } else if (mode === "quiz15_mcq") {
@@ -369,6 +414,10 @@
       state.questions = ALL_QUESTIONS.filter((q) => q.lessonId === lessonId);
     } else {
       state.questions = [...ALL_QUESTIONS];
+    }
+
+    if (state.shuffleQuestions && state.questions.length > 1) {
+      state.questions = shuffleList(state.questions);
     }
 
     state.answers = {};
@@ -543,6 +592,7 @@
 
     const score10 = Number(((totalCorrect / Math.max(1, totalPoints)) * 10).toFixed(2));
     const wrongQuestions = state.questions.filter((q) => !perQuestion[q.id].isFullCorrect);
+    updateWrongBank(state.questions, perQuestion);
 
     state.result = {
       correct: totalCorrect,
@@ -1299,6 +1349,7 @@
 
   function renderHome() {
     const draft = restoreDraftIfAny();
+    const wrongBankIds = getWrongBankIds();
     const totalMcq = ALL_QUESTIONS.filter((q) => q.type === "mcq").length;
     const totalTf = ALL_QUESTIONS.filter((q) => q.type === "tf").length;
     const totalPts = countTotalPoints(ALL_QUESTIONS);
@@ -1396,6 +1447,42 @@
                 ${ICONS.trophy}
                 <span>Bắt đầu Đua Top 1 (Toàn bộ ${ALL_QUESTIONS.length} câu)</span>
               </button>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onclick="window.__app.toggleShuffleQuestions()"
+                  class="btn ${state.shuffleQuestions ? "btn-soft border-indigo-500/40 text-indigo-700 dark:text-indigo-200" : "btn-glass"} px-3.5 py-1.5 text-xs"
+                >
+                  ${ICONS.refresh}
+                  <span>Trộn câu: <strong>${state.shuffleQuestions ? "Bật" : "Tắt"}</strong></span>
+                </button>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                  ${state.shuffleQuestions ? "Đang đảo ngẫu nhiên thứ tự câu hỏi" : "Đang giữ đúng thứ tự đề cương"}
+                </span>
+              </div>
+
+              ${
+                wrongBankIds.length > 0
+                  ? `
+              <div class="p-3.5 rounded-2xl border border-rose-500/25 bg-rose-500/[0.07] dark:bg-rose-500/[0.1] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+                    ${ICONS.target}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">Sổ tay câu hay sai (${wrongBankIds.length} câu)</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Làm đúng câu nào sẽ tự động gỡ khỏi sổ tay</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 ml-auto">
+                  <button type="button" onclick="window.__app.clearWrongBank()" class="btn btn-glass px-2.5 py-1.5 text-xs">Xóa</button>
+                  <button type="button" onclick="window.__app.startQuiz('wrong_bank')" class="btn btn-primary px-3.5 py-1.5 text-xs">Ôn ngay</button>
+                </div>
+              </div>
+              `
+                  : ""
+              }
 
               ${
                 QUIZ_15M_QUESTIONS.length > 0
@@ -1498,6 +1585,8 @@
         ? "Ôn 15 phút • Phần I: Trắc nghiệm"
         : state.mode === "quiz15_tf"
         ? "Ôn 15 phút • Phần II: Đúng / Sai"
+        : state.mode === "wrong_bank"
+        ? `Sổ tay câu hay sai • ${state.questions.length} câu`
         : state.mode === "retry"
         ? "Luyện lại các câu sai"
         : `Ôn tập ${LESSONS.find((l) => l.id === state.activeLessonId)?.name || ""}`;
@@ -2256,6 +2345,8 @@
     closeHonorModal,
     fireConfetti,
     nextStudyTip,
+    toggleShuffleQuestions,
+    clearWrongBank,
     confirmExitQuiz: () => {
       if (window.confirm("Bạn muốn thoát về trang chủ? Tiến độ đang làm vẫn được lưu tạm.")) {
         stopTimer();
