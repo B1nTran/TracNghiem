@@ -562,6 +562,8 @@
       const submitRes = await submitToLeaderboard({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         ip: clientIp,
+        deviceId: getOrCreateDeviceId(),
+        device: detectDeviceInfo(),
         name: state.player.name,
         className: state.player.className,
         score10,
@@ -588,6 +590,54 @@
     if (!state.mode.startsWith("quiz15")) {
       openAutoHideLeaderboardModal();
     }
+  }
+
+  function detectDeviceInfo() {
+    const ua = navigator.userAgent || "";
+    const touch = navigator.maxTouchPoints || 0;
+    const isIpad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && touch > 1);
+    const isTablet = isIpad || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || /Tablet/i.test(ua);
+    const isMobile = !isTablet && /iPhone|iPod|Android.*Mobile|Windows Phone|Mobile/i.test(ua);
+    const kind = isMobile ? "📱 Điện thoại" : isTablet ? "📲 Máy tính bảng" : "💻 Máy tính";
+
+    const os = /iPhone|iPad|iPod/i.test(ua) || isIpad
+      ? "iOS"
+      : /Android/i.test(ua)
+      ? "Android"
+      : /Windows/i.test(ua)
+      ? "Windows"
+      : /Mac OS X|Macintosh/i.test(ua)
+      ? "macOS"
+      : /CrOS/i.test(ua)
+      ? "ChromeOS"
+      : /Linux/i.test(ua)
+      ? "Linux"
+      : "Khác";
+
+    const browser = /Zalo/i.test(ua)
+      ? "Zalo"
+      : /FBAN|FBAV/i.test(ua)
+      ? "Facebook"
+      : /Messenger/i.test(ua)
+      ? "Messenger"
+      : /coc_coc_browser/i.test(ua)
+      ? "Cốc Cốc"
+      : /Edg\//i.test(ua)
+      ? "Edge"
+      : /OPR|Opera/i.test(ua)
+      ? "Opera"
+      : /Chrome|CriOS/i.test(ua)
+      ? "Chrome"
+      : /Firefox|FxiOS/i.test(ua)
+      ? "Firefox"
+      : /Safari/i.test(ua)
+      ? "Safari"
+      : "Trình duyệt khác";
+
+    const sw = window.screen?.width || 0;
+    const sh = window.screen?.height || 0;
+    const res = sw && sh ? ` • ${sw}×${sh}` : "";
+    return `${kind} • ${os} (${browser})${res}`;
   }
 
   function getOrCreateDeviceId() {
@@ -683,6 +733,8 @@
             name: incomingEntry.name || existing.name,
             className: incomingEntry.className || existing.className,
             ip: incomingEntry.ip || existing.ip,
+            device: incomingEntry.device || existing.device,
+            deviceId: incomingEntry.deviceId || existing.deviceId,
             attempts: nextAttempts,
             updatedAt: new Date().toISOString()
           });

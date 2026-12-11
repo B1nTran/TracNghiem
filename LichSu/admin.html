@@ -712,8 +712,9 @@
         const matchName = (e.name || "").toLowerCase().includes(query);
         const matchClassSearch = (e.className || "").toLowerCase().includes(query);
         const matchIp = (e.ip || "").toLowerCase().includes(query);
+        const matchDevice = (e.device || "").toLowerCase().includes(query);
         const matchDropdown = selClass === "ALL" || (e.className || "").trim() === selClass;
-        return (matchName || matchClassSearch || matchIp) && matchDropdown;
+        return (matchName || matchClassSearch || matchIp || matchDevice) && matchDropdown;
       });
 
       renderTable();
@@ -799,10 +800,12 @@
               <div class="font-bold text-white group-hover:text-indigo-300 transition">${escapeHtml(item.name || "")}</div>
               ${attempts > 1 ? `<div class="text-[11px] text-slate-500">${attempts} lượt thi</div>` : ""}
               ${item.ip ? `<div class="sm:hidden mono text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.ip)}</div>` : ""}
+              ${item.device ? `<div class="sm:hidden text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.device)}</div>` : ""}
             </td>
             <td class="px-2.5 sm:px-4 py-3 text-slate-400">${escapeHtml(item.className || "—")}</td>
             <td class="px-2.5 sm:px-4 py-3 hidden sm:table-cell">
               ${item.ip ? `<span class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">${escapeHtml(item.ip)}</span>` : `<span class="text-slate-600 text-xs">—</span>`}
+              ${item.device ? `<div class="text-[11px] text-slate-400 mt-1">${escapeHtml(item.device)}</div>` : ""}
             </td>
             <td class="px-2.5 sm:px-4 py-3 text-right font-extrabold text-indigo-300 text-sm tabular-nums">${Number(item.score10 || 0).toFixed(2)}</td>
             <td class="px-2.5 sm:px-4 py-3 text-right text-slate-300 tabular-nums hidden sm:table-cell">${item.correct || 0}/${item.total || getSubject().maxTotal}</td>
@@ -964,10 +967,10 @@
         return;
       }
 
-      let csv = "\uFEFFHạng,Họ và Tên,Lớp,IP / Thiết Bị,Số Lượt,Điểm / 10,Số Ý Đúng,Tổng Số Ý,Thời Gian (ms),Thời Gian Hiển Thị,Ngày Giờ Nộp\n";
+      let csv = "\uFEFFHạng,Họ và Tên,Lớp,IP / Thiết Bị,Thiết Bị Chi Tiết,Số Lượt,Điểm / 10,Số Ý Đúng,Tổng Số Ý,Thời Gian (ms),Thời Gian Hiển Thị,Ngày Giờ Nộp\n";
       entries.forEach((e, i) => {
         const ts = e.updatedAt || e.createdAt;
-        csv += `"${i + 1}","${(e.name || "").replace(/"/g, '""')}","${(e.className || "").replace(/"/g, '""')}","${(e.ip || "").replace(/"/g, '""')}",${Number(e.attempts) || 1},${e.score10},${e.correct},${e.total || getSubject().maxTotal},${e.timeMs},"${formatTime(e.timeMs)}","${ts ? new Date(ts).toLocaleString('vi-VN') : ''}"\n`;
+        csv += `"${i + 1}","${(e.name || "").replace(/"/g, '""')}","${(e.className || "").replace(/"/g, '""')}","${(e.ip || "").replace(/"/g, '""')}","${(e.device || "").replace(/"/g, '""')}",${Number(e.attempts) || 1},${e.score10},${e.correct},${e.total || getSubject().maxTotal},${e.timeMs},"${formatTime(e.timeMs)}","${ts ? new Date(ts).toLocaleString('vi-VN') : ''}"\n`;
       });
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
