@@ -1224,7 +1224,7 @@
               type="text"
               value="${escapeHtml(state.player.name)}"
               oninput="window.__app.syncInputsToPlayer()"
-              placeholder="Ví dụ: Nguyễn Minh Anh"
+              placeholder="Ghi gì chả được"
               class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -1237,7 +1237,7 @@
               type="text"
               value="${escapeHtml(state.player.className)}"
               oninput="window.__app.syncInputsToPlayer()"
-              placeholder="Ví dụ: 12A1"
+              placeholder="Ghi gì chả được"
               class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
