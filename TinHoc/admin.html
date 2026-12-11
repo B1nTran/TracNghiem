@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Pro — Tin Học 12</title>
+  <title>Admin Pro — Quản Lý BXH Khối 12</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
@@ -288,7 +288,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white truncate">Tin Học 12 • Admin Pro</h1>
+            <h1 id="admin-subject-title" class="text-sm sm:text-lg font-bold tracking-tight text-white truncate">Tin Học 12 • Admin Pro</h1>
             <span class="hidden sm:inline-flex px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">1 IP = 1 Acc</span>
           </div>
           <p class="text-xs text-slate-400 hidden sm:block">IP 14.191.227.99 hoặc PIN Admin • Mỗi IP giữ kỷ lục cao nhất</p>
@@ -296,6 +296,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="inline-flex p-1 rounded-full bg-white/5 border border-white/10">
+          <button id="tab-tinhoc" onclick="switchSubject('tinhoc')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Tin Học</button>
+          <button id="tab-lichsu" onclick="switchSubject('lichsu')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Lịch Sử</button>
+        </div>
         <button onclick="triggerConfetti()" title="Bắn pháo hoa ăn mừng" class="btn btn-amber px-2.5 sm:px-3.5 py-1.5 text-xs">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
           <span class="hidden sm:inline">Pháo Hoa</span>
@@ -304,7 +308,7 @@
           <svg id="refresh-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
           <span class="hidden sm:inline">Tải Lại</span>
         </button>
-        <a href="./" target="_blank" class="btn btn-primary px-3 sm:px-4 py-1.5 text-xs">
+        <a id="web-thi-link" href="./" target="_blank" class="btn btn-primary px-3 sm:px-4 py-1.5 text-xs">
           <span>Web Thi</span>
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
         </a>
@@ -446,7 +450,7 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Số ý đúng (Tối đa 91)</label>
+            <label id="modal-correct-label" class="block text-xs font-semibold text-slate-300 mb-1">Số ý đúng (Tối đa 91)</label>
             <input type="number" id="modal-correct" oninput="calcScoreFromCorrect()" min="0" max="91" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="91" />
           </div>
           <div>
@@ -476,10 +480,84 @@
   <script src="./config.js"></script>
   <script>
     const ALLOWED_IP = "14.191.227.99";
-    const BACKUP_PIN = "311009";
-    const API_URL = window.QUIZ_CONFIG?.LEADERBOARD_API_URL || "https://textdb.dev/api/data/tinhoc12-hk1-2026-b95b1505695f4bf3";
+    const PIN_SALT = "b1n-t12-ls12-v1-salt-9f4c2a";
+    const PIN_ITERATIONS = 150000;
+    const PIN_HASH_HEX = "2414c3d1049253a13f1973a026ddec8f39353e56cd9b8e6f5f102f6a74fbe2c7";
+
+    const SUBJECTS = {
+      tinhoc: {
+        name: "Tin Học 12",
+        csvPrefix: "BangDiem_TinHoc12",
+        maxTotal: 91,
+        unit: "ý",
+        apiUrl: "https://textdb.dev/api/data/tinhoc12-hk1-2026-b95b1505695f4bf3",
+        webHref: "../TinHoc/"
+      },
+      lichsu: {
+        name: "Lịch Sử 12",
+        csvPrefix: "BangDiem_LichSu12",
+        maxTotal: 60,
+        unit: "câu",
+        apiUrl: "https://textdb.dev/api/data/lichsu12-hk1-2026-c8f4a21d9e3b7054",
+        webHref: "../LichSu/"
+      }
+    };
+
+    let activeSubjectKey = window.QUIZ_CONFIG?.STORAGE_PREFIX === "lichsu12" ? "lichsu" : "tinhoc";
+    if (window.QUIZ_CONFIG?.LEADERBOARD_API_URL) {
+      SUBJECTS[activeSubjectKey].apiUrl = window.QUIZ_CONFIG.LEADERBOARD_API_URL;
+    }
+    const getSubject = () => SUBJECTS[activeSubjectKey];
     let entries = [];
     let filteredEntries = [];
+
+    function syncSubjectUI() {
+      const sub = getSubject();
+      document.title = `Admin Pro — ${sub.name}`;
+      const h1 = document.getElementById("admin-subject-title");
+      if (h1) h1.textContent = `${sub.name} • Admin Pro`;
+      const webLink = document.getElementById("web-thi-link");
+      if (webLink) webLink.href = sub.webHref;
+      const lbl = document.getElementById("modal-correct-label");
+      if (lbl) lbl.textContent = `Số ${sub.unit} đúng (Tối đa ${sub.maxTotal})`;
+      const inp = document.getElementById("modal-correct");
+      if (inp) {
+        inp.max = String(sub.maxTotal);
+        inp.placeholder = String(sub.maxTotal);
+      }
+      ["tinhoc", "lichsu"].forEach((k) => {
+        const btn = document.getElementById(`tab-${k}`);
+        if (!btn) return;
+        btn.className = k === activeSubjectKey
+          ? "px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-white text-zinc-950 shadow-sm transition-colors"
+          : "px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-colors";
+      });
+    }
+
+    function switchSubject(key) {
+      if (!SUBJECTS[key] || key === activeSubjectKey) return;
+      activeSubjectKey = key;
+      syncSubjectUI();
+      loadData();
+    }
+
+    async function derivePinHex(pin) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: enc.encode(PIN_SALT), iterations: PIN_ITERATIONS, hash: "SHA-256" },
+        keyMaterial,
+        256
+      );
+      return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function timingSafeEqual(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+      return diff === 0;
+    }
 
     async function checkSecurity() {
       if (sessionStorage.getItem("admin_authenticated") === "true") {
@@ -511,20 +589,27 @@
       }
     }
 
-    function verifyPin() {
-      const pin = document.getElementById("admin-pin-input")?.value.trim();
-      if (pin === BACKUP_PIN) {
-        sessionStorage.setItem("admin_authenticated", "true");
-        unlockAdmin();
-        triggerConfetti();
-      } else {
-        alert("Mã PIN không đúng! Chỉ Admin mới được truy cập.");
+    async function verifyPin() {
+      const pin = document.getElementById("admin-pin-input")?.value.trim() || "";
+      if (!pin) return;
+      try {
+        const hashHex = await derivePinHex(pin);
+        if (timingSafeEqual(hashHex, PIN_HASH_HEX)) {
+          sessionStorage.setItem("admin_authenticated", "true");
+          unlockAdmin();
+          triggerConfetti();
+        } else {
+          alert("Mã PIN không đúng! Chỉ Admin mới được truy cập.");
+        }
+      } catch {
+        alert("Trình duyệt cần chạy trên HTTPS hoặc localhost để xác thực mã PIN.");
       }
     }
 
     function unlockAdmin() {
       const gate = document.getElementById("security-gate");
       if (gate) gate.classList.add("hidden");
+      syncSubjectUI();
       loadData();
     }
 
@@ -541,7 +626,7 @@
       status.textContent = "Đang tải...";
 
       try {
-        const res = await fetch(API_URL, { method: "GET", cache: "no-store" });
+        const res = await fetch(getSubject().apiUrl, { method: "GET", cache: "no-store" });
         const text = await res.text();
         let parsed = text ? JSON.parse(text) : {};
         if (typeof parsed === "string") parsed = JSON.parse(parsed);
@@ -720,7 +805,7 @@
               ${item.ip ? `<span class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">${escapeHtml(item.ip)}</span>` : `<span class="text-slate-600 text-xs">—</span>`}
             </td>
             <td class="px-2.5 sm:px-4 py-3 text-right font-extrabold text-indigo-300 text-sm tabular-nums">${Number(item.score10 || 0).toFixed(2)}</td>
-            <td class="px-2.5 sm:px-4 py-3 text-right text-slate-300 tabular-nums hidden sm:table-cell">${item.correct || 0}/${item.total || 91}</td>
+            <td class="px-2.5 sm:px-4 py-3 text-right text-slate-300 tabular-nums hidden sm:table-cell">${item.correct || 0}/${item.total || getSubject().maxTotal}</td>
             <td class="px-2.5 sm:px-4 py-3 text-right mono text-slate-300 text-xs tabular-nums">${formatTime(item.timeMs)}</td>
             <td class="px-2.5 sm:px-4 py-3 text-right text-[11px] text-slate-500 hidden md:table-cell">
               ${ts ? new Date(ts).toLocaleString('vi-VN') : "—"}
@@ -742,7 +827,7 @@
       document.getElementById("modal-name").value = "";
       document.getElementById("modal-class").value = "";
       document.getElementById("modal-ip").value = "";
-      document.getElementById("modal-correct").value = "91";
+      document.getElementById("modal-correct").value = String(getSubject().maxTotal);
       document.getElementById("modal-score").value = "10.0";
       document.getElementById("modal-minutes").value = "2";
       document.getElementById("modal-seconds").value = "0";
@@ -776,17 +861,19 @@
     }
 
     function calcScoreFromCorrect() {
-      const correct = Math.max(0, Math.min(91, Number(document.getElementById("modal-correct").value) || 0));
-      document.getElementById("modal-score").value = ((correct / 91) * 10).toFixed(2);
+      const maxTotal = getSubject().maxTotal;
+      const correct = Math.max(0, Math.min(maxTotal, Number(document.getElementById("modal-correct").value) || 0));
+      document.getElementById("modal-score").value = ((correct / maxTotal) * 10).toFixed(2);
     }
 
     async function saveModalEntry() {
+      const maxTotal = getSubject().maxTotal;
       const id = document.getElementById("edit-id").value;
       const name = document.getElementById("modal-name").value.trim();
       const className = document.getElementById("modal-class").value.trim();
       const ipInput = document.getElementById("modal-ip").value.trim();
-      const correct = Math.max(0, Math.min(91, Number(document.getElementById("modal-correct").value) || 0));
-      const score10 = Number(document.getElementById("modal-score").value) || Number(((correct / 91) * 10).toFixed(2));
+      const correct = Math.max(0, Math.min(maxTotal, Number(document.getElementById("modal-correct").value) || 0));
+      const score10 = Number(document.getElementById("modal-score").value) || Number(((correct / maxTotal) * 10).toFixed(2));
       const minutes = Math.max(0, Number(document.getElementById("modal-minutes").value) || 0);
       const seconds = Math.max(0, Math.min(59, Number(document.getElementById("modal-seconds").value) || 0));
       const timeMs = (minutes * 60 + seconds) * 1000;
@@ -818,7 +905,7 @@
           name,
           className,
           correct,
-          total: 91,
+          total: maxTotal,
           score10,
           timeMs,
           attempts: 1,
@@ -853,7 +940,7 @@
       const status = document.getElementById("status-text");
       status.textContent = "Đang lưu...";
       try {
-        const res = await fetch(API_URL, {
+        const res = await fetch(getSubject().apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({ entries: newEntries })
@@ -880,14 +967,14 @@
       let csv = "\uFEFFHạng,Họ và Tên,Lớp,IP / Thiết Bị,Số Lượt,Điểm / 10,Số Ý Đúng,Tổng Số Ý,Thời Gian (ms),Thời Gian Hiển Thị,Ngày Giờ Nộp\n";
       entries.forEach((e, i) => {
         const ts = e.updatedAt || e.createdAt;
-        csv += `"${i + 1}","${(e.name || "").replace(/"/g, '""')}","${(e.className || "").replace(/"/g, '""')}","${(e.ip || "").replace(/"/g, '""')}",${Number(e.attempts) || 1},${e.score10},${e.correct},${e.total || 91},${e.timeMs},"${formatTime(e.timeMs)}","${ts ? new Date(ts).toLocaleString('vi-VN') : ''}"\n`;
+        csv += `"${i + 1}","${(e.name || "").replace(/"/g, '""')}","${(e.className || "").replace(/"/g, '""')}","${(e.ip || "").replace(/"/g, '""')}",${Number(e.attempts) || 1},${e.score10},${e.correct},${e.total || getSubject().maxTotal},${e.timeMs},"${formatTime(e.timeMs)}","${ts ? new Date(ts).toLocaleString('vi-VN') : ''}"\n`;
       });
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `BangDiem_TinHoc12_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `${getSubject().csvPrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -896,6 +983,7 @@
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    syncSubjectUI();
     checkSecurity();
   </script>
 </body>
