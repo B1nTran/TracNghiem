@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Pro — Tin Học 12</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+      --orb-1: rgba(79, 70, 229, 0.24);
+      --orb-2: rgba(14, 165, 233, 0.16);
+      --orb-3: rgba(244, 63, 94, 0.13);
+      --grid-line: rgba(255, 255, 255, 0.045);
+    }
+    html, body {
+      overflow-x: clip;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #07070A;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Architectural blueprint grid (zero repaint) */
+    #arch-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      contain: strict;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+    }
+
+    /* Zero-lag GPU-composited ambient orbs */
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      contain: strict;
+    }
+    .bg-orb {
+      position: absolute;
+      border-radius: 9999px;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+    .orb-1 {
+      width: 58vw;
+      height: 58vw;
+      min-width: 420px;
+      min-height: 420px;
+      max-width: 780px;
+      max-height: 780px;
+      top: -16%;
+      left: -12%;
+      background: radial-gradient(circle at center, var(--orb-1) 0%, transparent 68%);
+      animation: orbFloat1 18s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 52vw;
+      height: 52vw;
+      min-width: 380px;
+      min-height: 380px;
+      max-width: 720px;
+      max-height: 720px;
+      top: 20%;
+      right: -14%;
+      background: radial-gradient(circle at center, var(--orb-2) 0%, transparent 68%);
+      animation: orbFloat2 24s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 56vw;
+      height: 56vw;
+      min-width: 400px;
+      min-height: 400px;
+      max-width: 760px;
+      max-height: 760px;
+      bottom: -22%;
+      left: 22%;
+      background: radial-gradient(circle at center, var(--orb-3) 0%, transparent 68%);
+      animation: orbFloat3 28s ease-in-out infinite alternate;
+    }
+    @keyframes orbFloat1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(7vw, 6vh, 0) scale(1.08); }
+    }
+    @keyframes orbFloat2 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-8vw, 7vh, 0) scale(1.06); }
+    }
+    @keyframes orbFloat3 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(6vw, -7vh, 0) scale(1.1); }
+    }
+
+    .glass-panel {
+      background: rgba(14, 15, 20, 0.72);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 16px 44px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-header {
+      background: rgba(7, 7, 10, 0.74);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+    }
+
+    /* 2026 VIP Pill Button System */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s var(--ease-glide), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.24s var(--ease-glide), color 0.18s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: #FFFFFF;
+      color: #09090B;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 22px -6px rgba(255, 255, 255, 0.22), inset 0 1px 0 #FFFFFF;
+    }
+    .btn-primary:hover {
+      transform: translate3d(0, -1px, 0);
+      background: #F4F4F5;
+      box-shadow: 0 0 28px -4px rgba(129, 140, 248, 0.45), 0 10px 26px -6px rgba(255, 255, 255, 0.28);
+    }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.05);
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-glass:hover {
+      transform: translate3d(0, -1px, 0);
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.42);
+      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      box-shadow: 0 4px 16px -6px rgba(245, 158, 11, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-amber:hover {
+      transform: translate3d(0, -1px, 0);
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 22px -4px rgba(245, 158, 11, 0.34);
+    }
+    .btn-soft {
+      background: rgba(99, 102, 241, 0.14);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .btn-soft:hover {
+      transform: translate3d(0, -1px, 0);
+      background: rgba(99, 102, 241, 0.22);
+      border-color: rgba(165, 180, 252, 0.6);
+      box-shadow: 0 0 20px -4px rgba(99, 102, 241, 0.35);
+    }
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .btn-emerald:hover {
+      transform: translate3d(0, -1px, 0);
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(110, 231, 183, 0.6);
+      box-shadow: 0 0 20px -4px rgba(16, 185, 129, 0.3);
+    }
+    .btn-danger {
+      background: rgba(255, 30, 86, 0.14);
+      color: #fda4af;
+      border: 1px solid rgba(255, 30, 86, 0.5);
+      box-shadow: 0 4px 18px -6px rgba(255, 30, 86, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .btn-danger:hover {
+      transform: translate3d(0, -1px, 0);
+      background: rgba(255, 30, 86, 0.24);
+      color: #fff1f2;
+      border-color: rgba(255, 77, 121, 0.8);
+      box-shadow: 0 0 24px -4px rgba(255, 30, 86, 0.48);
+    }
+
+    @keyframes glideIn {
+      from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.99); filter: blur(6px); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    }
+    .glide-in { animation: glideIn 0.42s var(--ease-glide) both; }
+    .glide-d1 { animation-delay: 55ms; }
+    .glide-d2 { animation-delay: 110ms; }
+    .glide-d3 { animation-delay: 165ms; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-orb, .glide-in { animation: none !important; }
+      .btn { transition: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-indigo-500 selection:text-white pb-12 antialiased">
+  <div id="arch-grid" aria-hidden="true"></div>
+  <div id="ambient-bg" aria-hidden="true">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+  </div>
+
+  <!-- IP & SECURITY GATE OVERLAY -->
+  <div id="security-gate" class="fixed inset-0 z-50 bg-[#07070A]/90 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="glide-in w-full max-w-md glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-5">
+      <div class="w-14 h-14 rounded-2xl bg-white/5 border border-white/15 text-indigo-300 flex items-center justify-center mx-auto shadow-inner">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <h2 class="text-xl font-bold text-white tracking-tight">Khu Vực Quản Trị Viên</h2>
+        <p class="text-xs text-slate-400 mt-1">Đang kiểm tra địa chỉ IP bảo mật của Admin...</p>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-black/40 border border-white/10 text-xs text-left space-y-1.5">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>IP Cho Phép:</span>
+          <span class="mono font-bold text-emerald-400">14.191.227.99</span>
+        </div>
+        <div class="flex items-center justify-between text-slate-400">
+          <span>IP Của Bạn:</span>
+          <span id="detected-ip" class="mono font-bold text-amber-300">Đang quét...</span>
+        </div>
+      </div>
+
+      <div id="ip-verdict" class="text-xs font-semibold text-slate-400">
+        Vui lòng đợi 1 giây...
+      </div>
+
+      <!-- Fallback PIN login if IP changes on mobile/4G -->
+      <div id="pin-login-box" class="pt-3 border-t border-white/10 hidden space-y-3">
+        <p class="text-[11px] text-slate-400">Nếu bạn đổi mạng (4G/Wi-Fi khác), nhập mã PIN bí mật để mở khóa:</p>
+        <div class="flex gap-2">
+          <input
+            type="password"
+            id="admin-pin-input"
+            maxlength="6"
+            placeholder="Mã PIN"
+            onkeydown="if(event.key==='Enter') verifyPin()"
+            class="flex-1 h-10 px-4 rounded-full bg-black/50 border border-white/15 text-sm text-center tracking-widest text-white focus:outline-none focus:border-indigo-400"
+          />
+          <button onclick="verifyPin()" class="btn btn-primary px-5 h-10 text-xs">
+            Mở Khóa
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="border-b border-white/10 glass-header sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white text-zinc-950 flex items-center justify-center font-black text-xs sm:text-sm shadow-lg shadow-white/10 shrink-0">
+          A
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white truncate">Tin Học 12 • Admin Pro</h1>
+            <span class="hidden sm:inline-flex px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">1 IP = 1 Acc</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">IP 14.191.227.99 hoặc PIN Admin • Mỗi IP giữ kỷ lục cao nhất</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="triggerConfetti()" title="Bắn pháo hoa ăn mừng" class="btn btn-amber px-2.5 sm:px-3.5 py-1.5 text-xs">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <span class="hidden sm:inline">Pháo Hoa</span>
+        </button>
+        <button onclick="loadData(true)" class="btn btn-glass px-2.5 sm:px-3.5 py-1.5 text-xs">
+          <svg id="refresh-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          <span class="hidden sm:inline">Tải Lại</span>
+        </button>
+        <a href="./" target="_blank" class="btn btn-primary px-3 sm:px-4 py-1.5 text-xs">
+          <span>Web Thi</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
+    <!-- Top Highlight: Podium Top 1-2-3 -->
+    <div class="glide-in glide-d1 grid grid-cols-1 md:grid-cols-3 gap-4" id="podium-section"></div>
+
+    <!-- Quick Stats Bar -->
+    <div class="glide-in glide-d2 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Tổng Tài Khoản IP</div>
+        <div id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-1 tabular-nums">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">tài khoản trên BXH</div>
+      </div>
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Điểm Cao Nhất</div>
+        <div id="stat-max-score" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1 tabular-nums">0.00</div>
+        <div class="text-[11px] text-slate-500 mt-0.5 truncate" id="stat-top-student">Chưa có</div>
+      </div>
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">Điểm Trung Bình</div>
+        <div id="stat-avg-score" class="text-2xl sm:text-3xl font-extrabold text-indigo-400 mt-1 tabular-nums">0.00</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">toàn bộ BXH</div>
+      </div>
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Thời Gian Nhanh Nhất</div>
+        <div id="stat-best-time" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mono mt-1 tabular-nums">0s</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">kỷ lục tốc độ</div>
+      </div>
+    </div>
+
+    <!-- Control Actions Toolbar -->
+    <div class="glide-in glide-d2 glass-panel p-3.5 sm:p-4 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+        <div class="relative w-full sm:max-w-sm">
+          <input
+            type="text"
+            id="search-input"
+            oninput="handleSearch()"
+            placeholder="Tìm theo tên, lớp hoặc IP..."
+            class="w-full h-10 px-4 rounded-full bg-black/45 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition"
+          />
+        </div>
+        <select
+          id="class-filter"
+          onchange="handleFilterClass()"
+          class="h-10 px-4 rounded-full bg-black/45 border border-white/15 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-400 transition"
+        >
+          <option value="ALL">Tất cả lớp</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
+        <button onclick="openAddModal()" class="btn btn-soft px-3 sm:px-3.5 py-2 text-xs">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>Thêm Điểm</span>
+        </button>
+        <button onclick="dedupeByIp()" class="btn btn-amber px-3 sm:px-3.5 py-2 text-xs" title="Gộp các dòng trùng IP, giữ điểm cao nhất">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+          <span>Gộp Trùng IP</span>
+        </button>
+        <button onclick="exportToCSV()" class="btn btn-emerald px-3 sm:px-3.5 py-2 text-xs">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Xuất CSV</span>
+        </button>
+        <button onclick="clearAllData()" class="btn btn-danger px-3 sm:px-3.5 py-2 text-xs">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span>Xóa Sạch</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Leaderboard Table -->
+    <div class="glide-in glide-d3 glass-panel rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-sm sm:text-base font-bold text-white">Danh Sách Xếp Hạng Theo IP</h2>
+          <span id="filtered-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200 border border-white/10">0 mục</span>
+        </div>
+        <div class="text-xs text-slate-400 flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="status-text">Đang đồng bộ...</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left">
+          <thead class="bg-white/[0.03] uppercase text-[11px] font-bold tracking-wider text-slate-400 border-b border-white/10">
+            <tr>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 w-14 sm:w-20">Hạng</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5">Họ và Tên</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5">Lớp</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 hidden sm:table-cell">IP / Thiết Bị</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 text-right">Điểm</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 text-right hidden sm:table-cell">Số Ý Đúng</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 text-right">Thời Gian</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 text-right hidden md:table-cell">Cập Nhật</th>
+              <th class="px-2.5 sm:px-4 py-3 sm:py-3.5 text-center">Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-white/[0.06] font-medium">
+            <tr>
+              <td colspan="9" class="px-4 py-12 text-center text-slate-500">Đang kết nối cơ sở dữ liệu...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Add or Edit Student Record -->
+  <div id="edit-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeModal()">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-6 space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-white">Chỉnh Sửa Bài Thi</h3>
+        <button onclick="closeModal()" class="btn btn-glass w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <input type="hidden" id="edit-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Họ và Tên</label>
+          <input type="text" id="modal-name" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="Nguyễn Văn A" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Lớp</label>
+            <input type="text" id="modal-class" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="12A1" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">IP / Mã Thiết Bị</label>
+            <input type="text" id="modal-ip" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm mono text-white focus:outline-none focus:border-indigo-400" placeholder="Tự tạo nếu trống" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Số ý đúng (Tối đa 91)</label>
+            <input type="number" id="modal-correct" oninput="calcScoreFromCorrect()" min="0" max="91" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="91" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Điểm hệ 10</label>
+            <input type="number" step="0.01" id="modal-score" min="0" max="10" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="10.0" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Số phút</label>
+            <input type="number" id="modal-minutes" min="0" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="2" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Số giây</label>
+            <input type="number" id="modal-seconds" min="0" max="59" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400" placeholder="30" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeModal()" class="btn btn-glass px-4 py-2 text-xs">Hủy</button>
+        <button onclick="saveModalEntry()" class="btn btn-primary px-5 py-2 text-xs">Lưu Thông Tin</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    const ALLOWED_IP = "14.191.227.99";
+    const BACKUP_PIN = "311009";
+    const API_URL = window.QUIZ_CONFIG?.LEADERBOARD_API_URL || "https://textdb.dev/api/data/tinhoc12-hk1-2026-b95b1505695f4bf3";
+    let entries = [];
+    let filteredEntries = [];
+
+    async function checkSecurity() {
+      if (sessionStorage.getItem("admin_authenticated") === "true") {
+        unlockAdmin();
+        return;
+      }
+
+      const ipEl = document.getElementById("detected-ip");
+      const verdictEl = document.getElementById("ip-verdict");
+      const pinBox = document.getElementById("pin-login-box");
+
+      try {
+        const res = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
+        const data = await res.json();
+        const userIp = String(data.ip || "").trim();
+        ipEl.textContent = userIp;
+
+        if (userIp === ALLOWED_IP) {
+          verdictEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Xác nhận IP Admin chính xác! Đang mở...</span>`;
+          setTimeout(() => unlockAdmin(), 600);
+        } else {
+          verdictEl.innerHTML = `<span class="text-rose-400 font-bold">✗ IP này không phải của Admin (${ALLOWED_IP}).</span>`;
+          pinBox.classList.remove("hidden");
+        }
+      } catch {
+        ipEl.textContent = "Không lấy được IP mạng";
+        verdictEl.innerHTML = `<span class="text-amber-400 font-bold">Không thể kiểm tra IP tự động. Vui lòng nhập mã PIN:</span>`;
+        pinBox.classList.remove("hidden");
+      }
+    }
+
+    function verifyPin() {
+      const pin = document.getElementById("admin-pin-input")?.value.trim();
+      if (pin === BACKUP_PIN) {
+        sessionStorage.setItem("admin_authenticated", "true");
+        unlockAdmin();
+        triggerConfetti();
+      } else {
+        alert("Mã PIN không đúng! Chỉ Admin mới được truy cập.");
+      }
+    }
+
+    function unlockAdmin() {
+      const gate = document.getElementById("security-gate");
+      if (gate) gate.classList.add("hidden");
+      loadData();
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    async function loadData(manual = false) {
+      const status = document.getElementById("status-text");
+      const icon = document.getElementById("refresh-icon");
+      if (icon) icon.classList.add("animate-spin");
+      status.textContent = "Đang tải...";
+
+      try {
+        const res = await fetch(API_URL, { method: "GET", cache: "no-store" });
+        const text = await res.text();
+        let parsed = text ? JSON.parse(text) : {};
+        if (typeof parsed === "string") parsed = JSON.parse(parsed);
+        entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+        sortEntries();
+        populateClassFilter();
+        applyFilter();
+        renderStatsAndPodium();
+        status.textContent = "Cập nhật lúc: " + new Date().toLocaleTimeString('vi-VN');
+        if (manual) triggerConfetti();
+      } catch (err) {
+        status.textContent = "Lỗi kết nối: " + err.message;
+      } finally {
+        if (icon) icon.classList.remove("animate-spin");
+      }
+    }
+
+    function sortEntries() {
+      entries.sort((a, b) => {
+        if (Number(b.correct) !== Number(a.correct)) return Number(b.correct) - Number(a.correct);
+        return Number(a.timeMs) - Number(b.timeMs);
+      });
+    }
+
+    function isBetterEntry(a, b) {
+      const ca = Number(a?.correct) || 0;
+      const cb = Number(b?.correct) || 0;
+      if (ca !== cb) return ca > cb;
+      return (Number(a?.timeMs) || 999999999) < (Number(b?.timeMs) || 999999999);
+    }
+
+    async function dedupeByIp() {
+      if (entries.length === 0) return;
+      const map = new Map();
+      let mergedCount = 0;
+      entries.forEach((item) => {
+        const ip = String(item.ip || "").trim();
+        const key = ip ? `ip:${ip}` : `legacy:${item.id || `${item.name}-${item.correct}-${item.timeMs}-${item.createdAt}`}`;
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, { ...item, attempts: Number(item.attempts) || 1 });
+        } else {
+          mergedCount++;
+          const totalAttempts = (Number(existing.attempts) || 1) + (Number(item.attempts) || 1);
+          if (isBetterEntry(item, existing)) {
+            map.set(key, { ...item, attempts: totalAttempts });
+          } else {
+            existing.attempts = totalAttempts;
+          }
+        }
+      });
+
+      if (mergedCount === 0) {
+        alert("Danh sách hiện tại không có IP trùng lặp!");
+        return;
+      }
+      if (!confirm(`Tìm thấy ${mergedCount} bản ghi trùng IP. Gộp lại và giữ điểm cao nhất cho mỗi IP?`)) return;
+
+      const next = Array.from(map.values());
+      await saveEntries(next);
+      triggerConfetti();
+    }
+
+    function populateClassFilter() {
+      const select = document.getElementById("class-filter");
+      const currentVal = select.value;
+      const classes = Array.from(new Set(entries.map(e => (e.className || "").trim()).filter(Boolean)));
+      classes.sort();
+
+      select.innerHTML = `<option value="ALL">Tất cả lớp (${entries.length})</option>` +
+        classes.map(c => `<option value="${escapeHtml(c)}">Lớp ${escapeHtml(c)}</option>`).join("");
+      select.value = classes.includes(currentVal) ? currentVal : "ALL";
+    }
+
+    function handleSearch() { applyFilter(); }
+    function handleFilterClass() { applyFilter(); }
+
+    function applyFilter() {
+      const query = (document.getElementById("search-input")?.value || "").toLowerCase().trim();
+      const selClass = document.getElementById("class-filter")?.value || "ALL";
+
+      filteredEntries = entries.filter(e => {
+        const matchName = (e.name || "").toLowerCase().includes(query);
+        const matchClassSearch = (e.className || "").toLowerCase().includes(query);
+        const matchIp = (e.ip || "").toLowerCase().includes(query);
+        const matchDropdown = selClass === "ALL" || (e.className || "").trim() === selClass;
+        return (matchName || matchClassSearch || matchIp) && matchDropdown;
+      });
+
+      renderTable();
+    }
+
+    function formatTime(ms) {
+      const sec = Math.floor((ms || 0) / 1000);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      const t = Math.floor(((ms || 0) % 1000) / 100);
+      return m > 0 ? `${m}p ${s}.${t}s` : `${s}.${t}s`;
+    }
+
+    function renderStatsAndPodium() {
+      const total = entries.length;
+      document.getElementById("stat-total").textContent = total;
+
+      if (total === 0) {
+        document.getElementById("stat-max-score").textContent = "0.00";
+        document.getElementById("stat-top-student").textContent = "Chưa có";
+        document.getElementById("stat-avg-score").textContent = "0.00";
+        document.getElementById("stat-best-time").textContent = "0s";
+        document.getElementById("podium-section").innerHTML = "";
+        return;
+      }
+
+      const maxScore = Number(entries[0].score10 || 0).toFixed(2);
+      document.getElementById("stat-max-score").textContent = maxScore;
+      document.getElementById("stat-top-student").textContent = entries[0].name + (entries[0].className ? ` (${entries[0].className})` : "");
+
+      const sumScore = entries.reduce((s, e) => s + Number(e.score10 || 0), 0);
+      document.getElementById("stat-avg-score").textContent = (sumScore / total).toFixed(2);
+
+      const minTime = Math.min(...entries.map(e => Number(e.timeMs) || 9999999));
+      document.getElementById("stat-best-time").textContent = formatTime(minTime);
+
+      const top3 = entries.slice(0, 3);
+      const podiumColors = [
+        { border: "border-amber-400/35", glow: "from-amber-500/15 to-transparent", text: "text-amber-300", badge: "🥇 Top 1 • Quán Quân" },
+        { border: "border-slate-300/30", glow: "from-slate-300/10 to-transparent", text: "text-slate-300", badge: "🥈 Top 2 • Á Quân 1" },
+        { border: "border-amber-600/35", glow: "from-orange-500/10 to-transparent", text: "text-amber-500", badge: "🥉 Top 3 • Á Quân 2" }
+      ];
+
+      document.getElementById("podium-section").innerHTML = top3.map((e, i) => {
+        const c = podiumColors[i];
+        return `
+          <div class="glass-panel bg-gradient-to-br ${c.glow} p-4 rounded-2xl border ${c.border} relative overflow-hidden">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold tracking-wider ${c.text} uppercase">${c.badge}</span>
+              ${e.ip ? `<span class="mono text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-400">${escapeHtml(e.ip)}</span>` : ""}
+            </div>
+            <div class="text-lg font-bold text-white mt-1.5 truncate">${escapeHtml(e.name)}</div>
+            <div class="text-xs text-slate-400">${e.className ? `Lớp ${escapeHtml(e.className)}` : "Học sinh tự do"}${e.attempts > 1 ? ` • ${e.attempts} lượt` : ""}</div>
+            <div class="mt-3 flex items-center justify-between text-xs pt-2.5 border-t border-white/10">
+              <span class="font-extrabold text-white text-sm">${Number(e.score10).toFixed(2)} điểm (${e.correct}/${e.total})</span>
+              <span class="mono text-slate-300">${formatTime(e.timeMs)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTable() {
+      document.getElementById("filtered-count").textContent = `${filteredEntries.length} tài khoản`;
+      const tbody = document.getElementById("table-body");
+
+      if (filteredEntries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-12 text-center text-slate-500">Không tìm thấy bài thi nào phù hợp.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filteredEntries.map((item) => {
+        const rank = entries.indexOf(item) + 1;
+        const medal = rank === 1 ? "🥇 #1" : rank === 2 ? "🥈 #2" : rank === 3 ? "🥉 #3" : `#${rank}`;
+        const rankClass = rank === 1 ? "text-amber-300 font-extrabold" : rank === 2 ? "text-slate-200 font-bold" : rank === 3 ? "text-amber-500 font-bold" : "text-slate-500";
+        const attempts = Number(item.attempts) || 1;
+        const ts = item.updatedAt || item.createdAt;
+
+        return `
+          <tr class="hover:bg-white/[0.03] transition group">
+            <td class="px-2.5 sm:px-4 py-3 ${rankClass}">${medal}</td>
+            <td class="px-2.5 sm:px-4 py-3">
+              <div class="font-bold text-white group-hover:text-indigo-300 transition">${escapeHtml(item.name || "")}</div>
+              ${attempts > 1 ? `<div class="text-[11px] text-slate-500">${attempts} lượt thi</div>` : ""}
+              ${item.ip ? `<div class="sm:hidden mono text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.ip)}</div>` : ""}
+            </td>
+            <td class="px-2.5 sm:px-4 py-3 text-slate-400">${escapeHtml(item.className || "—")}</td>
+            <td class="px-2.5 sm:px-4 py-3 hidden sm:table-cell">
+              ${item.ip ? `<span class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">${escapeHtml(item.ip)}</span>` : `<span class="text-slate-600 text-xs">—</span>`}
+            </td>
+            <td class="px-2.5 sm:px-4 py-3 text-right font-extrabold text-indigo-300 text-sm tabular-nums">${Number(item.score10 || 0).toFixed(2)}</td>
+            <td class="px-2.5 sm:px-4 py-3 text-right text-slate-300 tabular-nums hidden sm:table-cell">${item.correct || 0}/${item.total || 91}</td>
+            <td class="px-2.5 sm:px-4 py-3 text-right mono text-slate-300 text-xs tabular-nums">${formatTime(item.timeMs)}</td>
+            <td class="px-2.5 sm:px-4 py-3 text-right text-[11px] text-slate-500 hidden md:table-cell">
+              ${ts ? new Date(ts).toLocaleString('vi-VN') : "—"}
+            </td>
+            <td class="px-2.5 sm:px-4 py-3 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="openEditModal('${escapeHtml(item.id)}')" class="btn btn-soft px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs">Sửa</button>
+                <button onclick="deleteEntry('${escapeHtml(item.id)}')" class="btn btn-danger px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs">Xóa</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openAddModal() {
+      document.getElementById("modal-title").textContent = "Thêm Bài Thi Mới";
+      document.getElementById("edit-id").value = "";
+      document.getElementById("modal-name").value = "";
+      document.getElementById("modal-class").value = "";
+      document.getElementById("modal-ip").value = "";
+      document.getElementById("modal-correct").value = "91";
+      document.getElementById("modal-score").value = "10.0";
+      document.getElementById("modal-minutes").value = "2";
+      document.getElementById("modal-seconds").value = "0";
+      document.getElementById("edit-modal").classList.remove("hidden");
+      document.getElementById("edit-modal").classList.add("flex");
+    }
+
+    function openEditModal(id) {
+      const item = entries.find(e => e.id === id);
+      if (!item) return;
+
+      document.getElementById("modal-title").textContent = `Chỉnh Sửa: ${item.name}`;
+      document.getElementById("edit-id").value = item.id;
+      document.getElementById("modal-name").value = item.name || "";
+      document.getElementById("modal-class").value = item.className || "";
+      document.getElementById("modal-ip").value = item.ip || "";
+      document.getElementById("modal-correct").value = item.correct || 0;
+      document.getElementById("modal-score").value = Number(item.score10 || 0).toFixed(2);
+
+      const totalSec = Math.floor((item.timeMs || 0) / 1000);
+      document.getElementById("modal-minutes").value = Math.floor(totalSec / 60);
+      document.getElementById("modal-seconds").value = totalSec % 60;
+
+      document.getElementById("edit-modal").classList.remove("hidden");
+      document.getElementById("edit-modal").classList.add("flex");
+    }
+
+    function closeModal() {
+      document.getElementById("edit-modal").classList.add("hidden");
+      document.getElementById("edit-modal").classList.remove("flex");
+    }
+
+    function calcScoreFromCorrect() {
+      const correct = Math.max(0, Math.min(91, Number(document.getElementById("modal-correct").value) || 0));
+      document.getElementById("modal-score").value = ((correct / 91) * 10).toFixed(2);
+    }
+
+    async function saveModalEntry() {
+      const id = document.getElementById("edit-id").value;
+      const name = document.getElementById("modal-name").value.trim();
+      const className = document.getElementById("modal-class").value.trim();
+      const ipInput = document.getElementById("modal-ip").value.trim();
+      const correct = Math.max(0, Math.min(91, Number(document.getElementById("modal-correct").value) || 0));
+      const score10 = Number(document.getElementById("modal-score").value) || Number(((correct / 91) * 10).toFixed(2));
+      const minutes = Math.max(0, Number(document.getElementById("modal-minutes").value) || 0);
+      const seconds = Math.max(0, Math.min(59, Number(document.getElementById("modal-seconds").value) || 0));
+      const timeMs = (minutes * 60 + seconds) * 1000;
+
+      if (!name) {
+        alert("Vui lòng nhập tên học sinh!");
+        return;
+      }
+
+      let updated = [...entries];
+      if (id) {
+        const idx = updated.findIndex(e => e.id === id);
+        if (idx >= 0) {
+          updated[idx] = {
+            ...updated[idx],
+            name,
+            className,
+            ip: ipInput || updated[idx].ip || "",
+            correct,
+            score10,
+            timeMs,
+            updatedAt: new Date().toISOString()
+          };
+        }
+      } else {
+        updated.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          ip: ipInput || `manual-${Date.now().toString(36)}`,
+          name,
+          className,
+          correct,
+          total: 91,
+          score10,
+          timeMs,
+          attempts: 1,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      closeModal();
+      await saveEntries(updated);
+      triggerConfetti();
+    }
+
+    async function deleteEntry(id) {
+      const item = entries.find(e => e.id === id);
+      const name = item ? item.name : "bài thi này";
+      if (!confirm(`Bạn có chắc chắn muốn xóa bài thi của [${name}]?`)) return;
+      await saveEntries(entries.filter(e => e.id !== id));
+    }
+
+    async function clearAllData() {
+      const pass = prompt("⚠️ CẢNH BÁO: Bạn sắp xóa toàn bộ danh sách BXH!\nNhập 'XOA' để tiếp tục:");
+      if (pass !== "XOA") {
+        if (pass !== null) alert("Mã xác nhận không đúng!");
+        return;
+      }
+      await saveEntries([]);
+      alert("Đã reset Bảng Xếp Hạng về 0!");
+    }
+
+    async function saveEntries(newEntries) {
+      const status = document.getElementById("status-text");
+      status.textContent = "Đang lưu...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ entries: newEntries })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        entries = newEntries;
+        sortEntries();
+        populateClassFilter();
+        applyFilter();
+        renderStatsAndPodium();
+        status.textContent = "Đã lưu thành công lúc: " + new Date().toLocaleTimeString('vi-VN');
+      } catch (err) {
+        alert("Lỗi khi lưu dữ liệu: " + err.message);
+        loadData();
+      }
+    }
+
+    function exportToCSV() {
+      if (entries.length === 0) {
+        alert("Không có dữ liệu để xuất file!");
+        return;
+      }
+
+      let csv = "\uFEFFHạng,Họ và Tên,Lớp,IP / Thiết Bị,Số Lượt,Điểm / 10,Số Ý Đúng,Tổng Số Ý,Thời Gian (ms),Thời Gian Hiển Thị,Ngày Giờ Nộp\n";
+      entries.forEach((e, i) => {
+        const ts = e.updatedAt || e.createdAt;
+        csv += `"${i + 1}","${(e.name || "").replace(/"/g, '""')}","${(e.className || "").replace(/"/g, '""')}","${(e.ip || "").replace(/"/g, '""')}",${Number(e.attempts) || 1},${e.score10},${e.correct},${e.total || 91},${e.timeMs},"${formatTime(e.timeMs)}","${ts ? new Date(ts).toLocaleString('vi-VN') : ''}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `BangDiem_TinHoc12_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    checkSecurity();
+  </script>
+</body>
+</html>
