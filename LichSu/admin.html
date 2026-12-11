@@ -266,10 +266,10 @@
           <input
             type="password"
             id="admin-pin-input"
-            maxlength="6"
-            placeholder="Mã PIN"
+            autocomplete="current-password"
+            placeholder="Mật khẩu Admin"
             onkeydown="if(event.key==='Enter') verifyPin()"
-            class="flex-1 h-10 px-4 rounded-full bg-black/50 border border-white/15 text-sm text-center tracking-widest text-white focus:outline-none focus:border-indigo-400"
+            class="flex-1 h-10 px-4 rounded-full bg-black/50 border border-white/15 text-sm text-center text-white focus:outline-none focus:border-indigo-400"
           />
           <button onclick="verifyPin()" class="btn btn-primary px-5 h-10 text-xs">
             Mở Khóa
@@ -480,9 +480,9 @@
   <script src="./config.js"></script>
   <script>
     const ALLOWED_IP = "14.191.227.99";
-    const PIN_SALT = "b1n-t12-ls12-v1-salt-9f4c2a";
+    const PIN_SALT = "b1n-adm-v2-salt-7e91d4a8c3";
     const PIN_ITERATIONS = 150000;
-    const PIN_HASH_HEX = "2414c3d1049253a13f1973a026ddec8f39353e56cd9b8e6f5f102f6a74fbe2c7";
+    const PIN_HASH_HEX = "a8f4d591110aa35a6580b0cd052861e19c4f8de189edb657e98c3f5612d136fb";
 
     const SUBJECTS = {
       tinhoc: {
