@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Admin Pro — Quản Lý BXH Khối 12</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -264,10 +265,12 @@
         <p class="text-[11px] text-slate-400">Nếu bạn đổi mạng (4G/Wi-Fi khác), nhập mã PIN bí mật để mở khóa:</p>
         <div class="flex gap-2">
           <input
-            type="password"
+            type="text"
             id="admin-pin-input"
-            autocomplete="current-password"
-            placeholder="Mật khẩu Admin"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Mã xác nhận"
+            style="-webkit-text-security: disc;"
             onkeydown="if(event.key==='Enter') verifyPin()"
             class="flex-1 h-10 px-4 rounded-full bg-black/50 border border-white/15 text-sm text-center text-white focus:outline-none focus:border-indigo-400"
           />

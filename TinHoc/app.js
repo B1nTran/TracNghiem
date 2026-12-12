@@ -2383,6 +2383,5 @@
 
   applyTheme();
   render();
-  resolveClientIp();
   fetchLeaderboard();
 })();

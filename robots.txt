@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /TinHoc/admin.html
+Disallow: /LichSu/admin.html
+Disallow: /DieuDuong/
+Disallow: /admin.html
