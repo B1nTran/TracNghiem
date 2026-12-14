@@ -974,3 +974,140 @@ button, input {
   padding: 32px 16px;
   color: var(--text-muted);
 }
+
+
+/* ==========================================================================
+   Lucian UX/UI Prompt Polish Layer for Điều Dưỡng CK1
+   ========================================================================== */
+:root {
+  --bg: #F4F2EE;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-2: rgba(245, 243, 239, 0.85);
+  --border: rgba(22, 21, 27, 0.09);
+  --text: #16151B;
+  --text-muted: #57535F;
+  --primary: #0D9488;
+  --primary-soft: rgba(13, 148, 136, 0.13);
+  --shadow: 0 12px 34px -16px rgba(22, 21, 27, 0.12);
+  --radius: 18px;
+}
+
+[data-theme="dark"] {
+  --bg: #07080D;
+  --surface: rgba(19, 20, 28, 0.78);
+  --surface-2: rgba(26, 27, 37, 0.86);
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #F4F0E8;
+  --text-muted: rgba(244, 240, 232, 0.65);
+  --primary: #2DD4BF;
+  --primary-soft: rgba(45, 212, 191, 0.16);
+  --shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.7);
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+}
+
+.dd-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+}
+
+.dd-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(20, 184, 166, 0.16), transparent 46%),
+    radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.12), transparent 44%);
+}
+
+.topbar {
+  background-color: rgba(244, 242, 238, 0.76);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+}
+
+[data-theme="dark"] .topbar {
+  background-color: rgba(7, 8, 13, 0.78);
+}
+
+.card,
+.chapter-card,
+.action-btn {
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-radius: 18px;
+}
+
+.action-btn,
+.chapter-card,
+.option-btn,
+.nav-btn,
+.chip-btn {
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.45, 0.64, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.action-btn:hover,
+.chapter-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: rgba(20, 184, 166, 0.45);
+  box-shadow: 0 14px 32px -14px rgba(13, 148, 136, 0.28);
+}
+
+.action-primary {
+  background: linear-gradient(135deg, #0D9488 0%, #0F766E 55%, #0284C7 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 12px 28px -10px rgba(13, 148, 136, 0.55),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.action-primary .action-title {
+  color: #ffffff;
+}
+
+.action-primary .action-desc {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.action-primary:hover {
+  box-shadow:
+    0 16px 36px -10px rgba(13, 148, 136, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #14B8A6, #38BDF8);
+  box-shadow: 0 0 12px -2px rgba(20, 184, 166, 0.6);
+}
+
+.option-btn:hover:not(:disabled) {
+  transform: translate3d(2px, 0, 0);
+  border-color: rgba(20, 184, 166, 0.55);
+}
+
+.option-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.modal-sheet {
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-radius: 24px 24px 0 0;
+}

@@ -11,7 +11,7 @@ window.QUIZ_CONFIG = {
   STORAGE_PREFIX: "lichsu12",
   LEADERBOARD_PROVIDER: "textdb",
   LEADERBOARD_API_URL: "https://textdb.dev/api/data/lichsu12-hk1-2026-c8f4a21d9e3b7054",
-  SWITCH_LINK: { label: "Tin học 12", href: "../TinHoc/" },
+  SWITCH_LINK: { label: "Tin học 12", href: "../TinHoc/index.html" },
   STUDY_TIPS: [
     "Chiến dịch Việt Bắc 1947 làm phá sản hoàn toàn kế hoạch “đánh nhanh thắng nhanh” của Pháp.",
     "Chiến dịch Biên giới 1950 là chiến dịch tiến công quy mô lớn đầu tiên do ta chủ động mở, phá sản kế hoạch Rơve.",

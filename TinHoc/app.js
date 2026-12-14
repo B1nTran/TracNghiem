@@ -27,7 +27,8 @@
     zap: svgIcon('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
     flame: svgIcon('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'),
     target: svgIcon('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
-    arrowRight: svgIcon('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>')
+    arrowRight: svgIcon('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+    clock: svgIcon('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>')
   };
 
   const STUDY_TIPS = Array.isArray(CONFIG.STUDY_TIPS) && CONFIG.STUDY_TIPS.length > 0
@@ -56,15 +57,68 @@
     PLAYER: "tin12_player",
     DRAFT: `${STORAGE_PREFIX}_draft_v1`,
     LOCAL_LB: `${STORAGE_PREFIX}_local_leaderboard_v1`,
+    LOCAL_LB_15M: `${STORAGE_PREFIX}_local_leaderboard_15m_v1`,
     WRONG_BANK: `${STORAGE_PREFIX}_wrong_v1`,
+    HISTORY: `${STORAGE_PREFIX}_history_v1`,
     DEVICE_ID: "tin12_device_id_v1"
   };
 
-  const savedPlayer = loadJSON(STORAGE_KEYS.PLAYER, { name: "", className: "" });
+  function savePlayerCookie(player) {
+    try {
+      const encoded = encodeURIComponent(JSON.stringify(player || { name: "", className: "" }));
+      document.cookie = `${STORAGE_KEYS.PLAYER}=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {}
+  }
+
+  function loadPlayerCookie() {
+    try {
+      const prefix = `${STORAGE_KEYS.PLAYER}=`;
+      const parts = document.cookie ? document.cookie.split(";") : [];
+      for (const raw of parts) {
+        const part = raw.trim();
+        if (part.startsWith(prefix)) {
+          const parsed = JSON.parse(decodeURIComponent(part.slice(prefix.length)));
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  function loadSavedPlayer() {
+    const fromLs = loadJSON(STORAGE_KEYS.PLAYER, null);
+    if (fromLs && (fromLs.name || fromLs.className)) {
+      return { name: String(fromLs.name || ""), className: String(fromLs.className || "") };
+    }
+    const fromCookie = loadPlayerCookie();
+    if (fromCookie && (fromCookie.name || fromCookie.className)) {
+      const normalized = { name: String(fromCookie.name || ""), className: String(fromCookie.className || "") };
+      saveJSON(STORAGE_KEYS.PLAYER, normalized);
+      return normalized;
+    }
+    return { name: "", className: "" };
+  }
+
+  function persistPlayer(player) {
+    saveJSON(STORAGE_KEYS.PLAYER, player);
+    savePlayerCookie(player);
+  }
+
+  const savedPlayer = loadSavedPlayer();
+
+  const initialTab = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get("tab") === "quiz15" || window.location.hash === "#quiz15") && QUIZ_15M_QUESTIONS.length > 0) {
+        return "quiz15";
+      }
+    } catch {}
+    return "home";
+  })();
 
   const state = {
-    view: "home", // "home" | "quiz15" | "quiz" | "results"
-    returnView: "home", // "home" | "quiz15"
+    view: initialTab, // "home" | "quiz15" | "quiz" | "results"
+    returnView: initialTab, // "home" | "quiz15"
     theme: localStorage.getItem(STORAGE_KEYS.THEME) || "dark",
     player: savedPlayer,
     clientIp: "",
@@ -83,16 +137,27 @@
     leaderboardLoading: false,
     leaderboardSource: CONFIG.LEADERBOARD_API_URL ? "online" : "local",
     leaderboardError: "",
+    leaderboard15: [],
+    leaderboard15Loading: false,
+    leaderboard15Source: CONFIG.LEADERBOARD_15M_API_URL ? "online" : "local",
+    leaderboard15Error: "",
     showSubmitLbModal: false,
     showManualLbModal: false,
     submitLbTimer: null,
     mobileNavOpen: false,
     setupModalOpen: false,
+    historyModalOpen: false,
     honorEntry: null,
     tipIndex: Math.floor(Math.random() * STUDY_TIPS.length),
     toast: null,
     toastTimer: null,
-    toastHideTimer: null
+    toastHideTimer: null,
+    showAdminNotice: false,
+    adminNoticeTimer: null,
+    islandExpanded: false,
+    islandCompleted: false,
+    islandTimer: null,
+    islandHideTimer: null
   };
 
   function loadJSON(key, fallback) {
@@ -125,7 +190,7 @@
     state.theme = state.theme === "dark" ? "light" : "dark";
     applyTheme();
     const btn = document.getElementById("theme-toggle-btn");
-    if (btn) btn.innerHTML = state.theme === "dark" ? ICONS.sun : ICONS.moon;
+    if (btn) btn.setAttribute("aria-checked", String(state.theme === "dark"));
   }
 
   function escapeHtml(str) {
@@ -193,7 +258,7 @@
     const classInput = document.getElementById("player-class");
     if (nameInput) state.player.name = nameInput.value.trim();
     if (classInput) state.player.className = classInput.value.trim();
-    saveJSON(STORAGE_KEYS.PLAYER, state.player);
+    persistPlayer(state.player);
   }
 
   function saveLoginProfile() {
@@ -204,14 +269,24 @@
       if (nameInput) nameInput.focus();
       return;
     }
+    persistPlayer(state.player);
     state.editingProfile = false;
     render();
-    showToast(`Đã lưu đăng nhập: ${state.player.name}`, "success");
+    showToast(`Đã lưu "${state.player.name}" dùng chung cho mọi môn & chế độ`, "success");
+  }
+
+  function syncPlayerAcrossSubjects() {
+    const latest = loadSavedPlayer();
+    if (latest.name !== state.player.name || latest.className !== state.player.className) {
+      state.player = latest;
+      if (latest.name) state.editingProfile = false;
+      render();
+    }
   }
 
   function startEditProfile() {
     state.editingProfile = true;
-    if (state.view !== "home") {
+    if (state.view !== "home" && state.view !== "quiz15") {
       if (state.view === "quiz") {
         if (!window.confirm("Bạn muốn thoát về trang chủ để đổi tên? Tiến độ đang làm vẫn được lưu.")) {
           return;
@@ -219,7 +294,7 @@
         stopTimer();
         saveDraft();
       }
-      state.view = "home";
+      state.view = state.returnView || "home";
     }
     render();
     setTimeout(() => {
@@ -293,6 +368,10 @@
       if (timerEl) {
         timerEl.textContent = formatTime(state.elapsedMs);
       }
+      const islandTimerEl = document.getElementById("island-timer");
+      if (islandTimerEl) {
+        islandTimerEl.textContent = formatTime(state.elapsedMs);
+      }
     }, 100);
   }
 
@@ -335,6 +414,115 @@
     return { ...draft, questions: qs };
   }
 
+  function getHistoryList() {
+    const raw = loadJSON(STORAGE_KEYS.HISTORY, []);
+    return Array.isArray(raw) ? raw : [];
+  }
+
+  function getModeDisplayLabel(mode, activeLessonId, count) {
+    if (mode === "full") return `Đua Top 1 (${count} câu)`;
+    if (mode === "quiz15") return `Ôn 15 phút (${count} câu)`;
+    if (mode === "quiz15_mcq") return "Ôn 15 phút • Phần I";
+    if (mode === "quiz15_tf") return "Ôn 15 phút • Phần II";
+    if (mode === "wrong_bank") return `Sổ tay câu sai (${count} câu)`;
+    if (mode === "retry") return `Làm lại câu sai (${count} câu)`;
+    const lesson = LESSONS.find((l) => l.id === activeLessonId);
+    return lesson ? `Ôn ${lesson.name}` : `Bài làm (${count} câu)`;
+  }
+
+  function formatHistoryDate(iso) {
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mo = String(d.getMonth() + 1).padStart(2, "0");
+      return `${hh}:${mm} • ${dd}/${mo}`;
+    } catch {
+      return "";
+    }
+  }
+
+  function saveAttemptToHistory(attempt) {
+    const list = getHistoryList();
+    list.unshift(attempt);
+    saveJSON(STORAGE_KEYS.HISTORY, list.slice(0, 25));
+  }
+
+  function openHistoryAttempt(attemptId) {
+    const attempt = getHistoryList().find((item) => item.id === attemptId);
+    if (!attempt || !Array.isArray(attempt.questionIds)) {
+      showToast("Không tìm thấy dữ liệu bài làm này.", "error");
+      return;
+    }
+    const qs = attempt.questionIds.map((id) => findQuestionById(id)).filter(Boolean);
+    if (qs.length === 0) {
+      showToast("Bộ câu hỏi của bài làm này không còn khả dụng.", "error");
+      return;
+    }
+
+    const perQuestion = {};
+    const byLesson = {};
+    LESSONS.forEach((l) => {
+      byLesson[l.id] = { id: l.id, name: l.name, title: l.title, correct: 0, total: 0 };
+    });
+
+    let totalCorrect = 0;
+    let totalPoints = 0;
+    const savedAnswers = attempt.answers && typeof attempt.answers === "object" ? attempt.answers : {};
+
+    qs.forEach((q) => {
+      const ev = evaluateQuestion(q, savedAnswers[q.id]);
+      perQuestion[q.id] = ev;
+      totalCorrect += ev.correct;
+      totalPoints += ev.total;
+      if (byLesson[q.lessonId]) {
+        byLesson[q.lessonId].correct += ev.correct;
+        byLesson[q.lessonId].total += ev.total;
+      }
+    });
+
+    const score10 = Number(((totalCorrect / Math.max(1, totalPoints)) * 10).toFixed(2));
+    const wrongQuestions = qs.filter((q) => !perQuestion[q.id].isFullCorrect);
+
+    state.mode = attempt.mode || "full";
+    state.activeLessonId = attempt.activeLessonId || null;
+    state.returnView = attempt.returnView || (String(attempt.mode || "").startsWith("quiz15") ? "quiz15" : "home");
+    state.questions = qs;
+    state.answers = { ...savedAnswers };
+    state.elapsedMs = Number(attempt.timeMs) || 0;
+    state.result = {
+      correct: totalCorrect,
+      total: totalPoints,
+      score10,
+      timeMs: Number(attempt.timeMs) || 0,
+      perQuestion,
+      byLesson: Object.values(byLesson).filter((x) => x.total > 0),
+      wrongQuestions,
+      submittedToLeaderboard: false,
+      isNewBest: false,
+      rank: attempt.rank || null,
+      fromHistory: true,
+      historyDate: attempt.createdAt,
+      historyLabel: attempt.modeLabel
+    };
+    state.historyModalOpen = false;
+    state.islandCompleted = false;
+    state.reviewFilter = "all";
+    state.view = "results";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function clearHistoryList() {
+    if (!window.confirm("Bạn muốn xóa toàn bộ lịch sử làm bài trên máy này?")) return;
+    saveJSON(STORAGE_KEYS.HISTORY, []);
+    renderModal();
+    render();
+    showToast("Đã xóa lịch sử làm bài.", "info");
+  }
+
   function getWrongBankIds() {
     const raw = loadJSON(STORAGE_KEYS.WRONG_BANK, []);
     const valid = new Set([...ALL_QUESTIONS, ...QUIZ_15M_QUESTIONS].map((q) => q.id));
@@ -371,12 +559,30 @@
     return copy;
   }
 
+  function triggerAdminNotice() {
+    if (state.adminNoticeTimer) clearTimeout(state.adminNoticeTimer);
+    state.showAdminNotice = true;
+    state.adminNoticeTimer = setTimeout(() => {
+      dismissAdminNotice();
+    }, 8500);
+  }
+
+  function dismissAdminNotice() {
+    if (state.adminNoticeTimer) {
+      clearTimeout(state.adminNoticeTimer);
+      state.adminNoticeTimer = null;
+    }
+    state.showAdminNotice = false;
+    const el = document.getElementById("admin-corner-notice");
+    if (el) el.remove();
+  }
+
   function startQuiz(mode, lessonId = null, customQuestions = null) {
     if (state.editingProfile) {
       syncInputsToPlayer();
     }
 
-    if (mode === "full") {
+    if (mode === "full" || mode === "quiz15") {
       if (!state.player.name) {
         showToast("Vui lòng nhập Họ và Tên trước khi bắt đầu Đua Top 1!", "error");
         const nameInput = document.getElementById("player-name");
@@ -384,7 +590,7 @@
         return;
       }
       state.editingProfile = false;
-      saveJSON(STORAGE_KEYS.PLAYER, state.player);
+      persistPlayer(state.player);
     }
 
     state.mode = mode;
@@ -428,6 +634,10 @@
     state.showSubmitLbModal = false;
     state.showManualLbModal = false;
     state.view = "quiz";
+    state.islandExpanded = false;
+    state.islandCompleted = false;
+    if (state.islandTimer) clearTimeout(state.islandTimer);
+    if (state.islandHideTimer) clearTimeout(state.islandHideTimer);
     saveDraft();
     startTimer();
     render();
@@ -447,6 +657,10 @@
     state.showSubmitLbModal = false;
     state.showManualLbModal = false;
     state.view = "quiz";
+    state.islandExpanded = false;
+    state.islandCompleted = false;
+    if (state.islandTimer) clearTimeout(state.islandTimer);
+    if (state.islandHideTimer) clearTimeout(state.islandHideTimer);
     startTimer();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -459,11 +673,20 @@
     if (card) {
       card.querySelectorAll("label[data-mcq-opt]").forEach((label) => {
         const isSelected = label.getAttribute("data-mcq-opt") === optionKey;
-        label.className = `btn-glide flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
+        label.setAttribute("data-selected", String(isSelected));
+        label.className = `ux-opt-card flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer ${
           isSelected
-            ? "border-indigo-500 bg-indigo-50/75 dark:bg-indigo-950/45 dark:border-indigo-500 shadow-xs"
-            : "border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+            ? "border-indigo-500/80 bg-indigo-50/85 dark:bg-indigo-500/15 dark:border-indigo-400/70 shadow-sm shadow-indigo-500/10"
+            : "border-slate-200/85 dark:border-white/10 bg-white/55 dark:bg-white/[0.02] hover:border-indigo-400/50 dark:hover:border-indigo-400/40"
         }`;
+        const badge = label.querySelector("[data-opt-badge]");
+        if (badge) {
+          badge.className = `ux-opt-badge ${
+            isSelected
+              ? "bg-indigo-600 text-white dark:bg-indigo-400 dark:text-slate-950"
+              : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+          }`;
+        }
       });
     }
     updateQuizProgressUI(questionId);
@@ -508,6 +731,15 @@
     if (barEl) {
       const ratio = answeredCount / Math.max(1, state.questions.length);
       barEl.style.transform = `scaleX(${ratio})`;
+    }
+    const islandTextEl = document.getElementById("island-progress-text");
+    if (islandTextEl) {
+      islandTextEl.textContent = `${answeredCount}/${state.questions.length} câu`;
+    }
+    const islandBarEl = document.getElementById("island-progress-bar");
+    if (islandBarEl) {
+      const ratio = answeredCount / Math.max(1, state.questions.length);
+      islandBarEl.style.transform = `scaleX(${ratio})`;
     }
     const targets = changedQuestionId
       ? state.questions
@@ -607,7 +839,8 @@
       rank: null
     };
 
-    if (state.mode === "full") {
+    if (state.mode === "full" || state.mode === "quiz15") {
+      const targetBoard = state.mode === "quiz15" ? "15m" : "hk1";
       const clientIp = await resolveClientIp();
       const submitRes = await submitToLeaderboard({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -623,22 +856,38 @@
         attempts: 1,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
-      });
+      }, targetBoard);
       state.result.submittedToLeaderboard = true;
       if (submitRes && typeof submitRes.isNewBest === "boolean") {
         state.result.isNewBest = submitRes.isNewBest;
       }
     }
 
+    saveAttemptToHistory({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toISOString(),
+      mode: state.mode,
+      modeLabel: getModeDisplayLabel(state.mode, state.activeLessonId, state.questions.length),
+      activeLessonId: state.activeLessonId,
+      returnView: state.returnView,
+      score10,
+      correct: totalCorrect,
+      total: totalPoints,
+      timeMs: finalTimeMs,
+      questionIds: state.questions.map((q) => q.id),
+      answers: { ...state.answers },
+      rank: state.result.rank || null
+    });
+
     state.view = "results";
     state.reviewFilter = "all";
+    state.islandExpanded = true;
+    state.islandCompleted = true;
     render();
+    triggerCompletedIsland();
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (score10 >= 8 || (state.mode === "full" && state.result.isNewBest)) {
+    if (score10 >= 8 || ((state.mode === "full" || state.mode === "quiz15") && state.result.isNewBest)) {
       fireConfetti(true);
-    }
-    if (!state.mode.startsWith("quiz15")) {
-      openAutoHideLeaderboardModal();
     }
   }
 
@@ -818,19 +1067,55 @@
     return [];
   }
 
-  async function fetchLeaderboard() {
-    state.leaderboardLoading = true;
-    state.leaderboardError = "";
+  function resolveBoardKey(board) {
+    if (board === "15m" || board === "hk1") return board;
+    return state.view === "quiz15" || (state.view === "results" && state.returnView === "quiz15")
+      ? "15m"
+      : "hk1";
+  }
+
+  function getBoardMeta(board) {
+    const key = resolveBoardKey(board);
+    const is15m = key === "15m";
+    return {
+      key,
+      is15m,
+      apiUrl: (is15m ? CONFIG.LEADERBOARD_15M_API_URL || "" : CONFIG.LEADERBOARD_API_URL || "").trim(),
+      storageKey: is15m ? STORAGE_KEYS.LOCAL_LB_15M : STORAGE_KEYS.LOCAL_LB,
+      entries: is15m ? state.leaderboard15 : state.leaderboard,
+      loading: is15m ? state.leaderboard15Loading : state.leaderboardLoading,
+      source: is15m ? state.leaderboard15Source : state.leaderboardSource,
+      error: is15m ? state.leaderboard15Error : state.leaderboardError,
+      title: is15m ? "Bảng Xếp Hạng Ôn 15 Phút" : "Bảng Xếp Hạng Đua Top 1",
+      totalQuestions: is15m ? QUIZ_15M_QUESTIONS.length : ALL_QUESTIONS.length
+    };
+  }
+
+  function setBoardState(key, patch) {
+    if (key === "15m") {
+      if ("entries" in patch) state.leaderboard15 = patch.entries;
+      if ("loading" in patch) state.leaderboard15Loading = patch.loading;
+      if ("source" in patch) state.leaderboard15Source = patch.source;
+      if ("error" in patch) state.leaderboard15Error = patch.error;
+    } else {
+      if ("entries" in patch) state.leaderboard = patch.entries;
+      if ("loading" in patch) state.leaderboardLoading = patch.loading;
+      if ("source" in patch) state.leaderboardSource = patch.source;
+      if ("error" in patch) state.leaderboardError = patch.error;
+    }
+  }
+
+  async function fetchLeaderboard(board = null) {
+    const meta = getBoardMeta(board);
+    setBoardState(meta.key, { loading: true, error: "" });
     render();
 
-    const apiUrl = (CONFIG.LEADERBOARD_API_URL || "").trim();
+    const apiUrl = meta.apiUrl;
     const provider = CONFIG.LEADERBOARD_PROVIDER || "apps-script";
 
     if (!apiUrl) {
-      const local = mergeEntriesByIp(loadJSON(STORAGE_KEYS.LOCAL_LB, [])).entries;
-      state.leaderboard = local;
-      state.leaderboardSource = "local";
-      state.leaderboardLoading = false;
+      const local = mergeEntriesByIp(loadJSON(meta.storageKey, [])).entries;
+      setBoardState(meta.key, { entries: local, source: "local", loading: false });
       render();
       return;
     }
@@ -841,40 +1126,40 @@
 
       if (provider === "textdb") {
         const entries = await parseTextDbEntries(res);
-        state.leaderboard = mergeEntriesByIp(entries).entries;
-        state.leaderboardSource = "online";
+        setBoardState(meta.key, { entries: mergeEntriesByIp(entries).entries, source: "online" });
       } else {
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.entries)) {
-          state.leaderboard = mergeEntriesByIp(data.entries).entries;
-          state.leaderboardSource = "online";
+          setBoardState(meta.key, { entries: mergeEntriesByIp(data.entries).entries, source: "online" });
         } else {
           throw new Error(data?.error || "Không đọc được dữ liệu BXH");
         }
       }
     } catch {
-      state.leaderboardError = "Không thể kết nối BXH Online, đang hiển thị BXH trên máy.";
-      state.leaderboard = mergeEntriesByIp(loadJSON(STORAGE_KEYS.LOCAL_LB, [])).entries;
-      state.leaderboardSource = "local";
+      setBoardState(meta.key, {
+        error: "Không thể kết nối BXH Online, đang hiển thị BXH trên máy.",
+        entries: mergeEntriesByIp(loadJSON(meta.storageKey, [])).entries,
+        source: "local"
+      });
     } finally {
-      state.leaderboardLoading = false;
+      setBoardState(meta.key, { loading: false });
       render();
     }
   }
 
-  async function submitToLeaderboard(entry) {
-    const localRaw = loadJSON(STORAGE_KEYS.LOCAL_LB, []);
+  async function submitToLeaderboard(entry, board = "hk1") {
+    const meta = getBoardMeta(board);
+    const localRaw = loadJSON(meta.storageKey, []);
     const localMerged = mergeEntriesByIp(localRaw, entry);
     const sortedLocal = localMerged.entries.slice(0, 100);
-    saveJSON(STORAGE_KEYS.LOCAL_LB, sortedLocal);
+    saveJSON(meta.storageKey, sortedLocal);
 
-    const apiUrl = (CONFIG.LEADERBOARD_API_URL || "").trim();
+    const apiUrl = meta.apiUrl;
     const provider = CONFIG.LEADERBOARD_PROVIDER || "apps-script";
 
     if (!apiUrl) {
-      state.leaderboard = sortedLocal;
-      state.leaderboardSource = "local";
-      updatePlayerRank(entry);
+      setBoardState(meta.key, { entries: sortedLocal, source: "local" });
+      updatePlayerRank(entry, meta.key);
       return { isNewBest: localMerged.isNewBest };
     }
 
@@ -899,9 +1184,8 @@
         });
         if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
 
-        state.leaderboard = nextEntries;
-        state.leaderboardSource = "online";
-        updatePlayerRank(entry);
+        setBoardState(meta.key, { entries: nextEntries, source: "online" });
+        updatePlayerRank(entry, meta.key);
         return { isNewBest: mergedOnline.isNewBest };
       } else {
         await fetch(apiUrl, {
@@ -909,22 +1193,25 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(entry)
         });
-        await fetchLeaderboard();
-        updatePlayerRank(entry);
+        await fetchLeaderboard(meta.key);
+        updatePlayerRank(entry, meta.key);
         return { isNewBest: true };
       }
     } catch {
-      state.leaderboard = sortedLocal;
-      state.leaderboardSource = "local";
-      state.leaderboardError = "Lỗi gửi điểm lên Online, đã lưu vào BXH trên máy.";
-      updatePlayerRank(entry);
+      setBoardState(meta.key, {
+        entries: sortedLocal,
+        source: "local",
+        error: "Lỗi gửi điểm lên Online, đã lưu vào BXH trên máy."
+      });
+      updatePlayerRank(entry, meta.key);
       return { isNewBest: localMerged.isNewBest };
     }
   }
 
-  function updatePlayerRank(entry) {
-    if (!state.result || !Array.isArray(state.leaderboard)) return;
-    const idx = state.leaderboard.findIndex(
+  function updatePlayerRank(entry, board = "hk1") {
+    const meta = getBoardMeta(board);
+    if (!state.result || !Array.isArray(meta.entries)) return;
+    const idx = meta.entries.findIndex(
       (e) =>
         (e.ip && entry.ip && e.ip === entry.ip) ||
         (e.id && entry.id && e.id === entry.id) ||
@@ -963,10 +1250,11 @@
     });
   }
 
-  function openHonorModal(index) {
-    const entry = state.leaderboard[index];
+  function openHonorModal(index, board = null) {
+    const meta = getBoardMeta(board);
+    const entry = meta.entries[index];
     if (!entry) return;
-    state.honorEntry = { entry, rank: index + 1 };
+    state.honorEntry = { entry, rank: index + 1, board: meta.key };
     renderModal();
     fireConfetti(index === 0);
   }
@@ -992,25 +1280,25 @@
 
     return `
       <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/10 glass-header">
-        <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 ${isQuiz || !has15m ? "flex items-center justify-between gap-2 sm:gap-3" : "flex items-center justify-between gap-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-3"}">
-          <button onclick="window.__app.goHome()" class="btn-glide flex items-center gap-2 sm:gap-2.5 text-left group min-w-0 md:justify-self-start">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2 sm:gap-3">
+          <button onclick="window.__app.goHome()" class="btn-glide flex items-center gap-2 sm:gap-2.5 text-left group min-w-0 shrink">
             <div class="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center font-black text-xs shadow-sm group-hover:scale-105 transition-transform shrink-0">
               ${escapeHtml(CONFIG.BRAND_CODE || "T12")}
             </div>
             <div class="leading-tight min-w-0">
               <div class="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">${escapeHtml(CONFIG.HEADER_TITLE || "Ôn tập Tin học 12")}</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">${escapeHtml(CONFIG.HEADER_SUBTITLE || "Cuối HK1 • NH 2026–2027")}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden lg:block truncate">${escapeHtml(CONFIG.HEADER_SUBTITLE || "Cuối HK1 • NH 2026–2027")}</div>
             </div>
           </button>
 
           ${
             !isQuiz && has15m
               ? `
-              <nav class="seg-control hidden md:inline-flex justify-self-center shrink-0" aria-label="Chuyển trang ôn tập">
+              <nav class="seg-control hidden md:inline-flex shrink-0" aria-label="Chuyển trang ôn tập">
                 <button
                   type="button"
                   onclick="window.__app.openTab('home')"
-                  class="seg-btn !px-3.5 !py-1 !text-xs ${
+                  class="seg-btn !px-3.5 !py-1 !text-xs whitespace-nowrap ${
                     isHk1Tab
                       ? "seg-btn-active text-slate-900 dark:text-white"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -1021,7 +1309,7 @@
                 <button
                   type="button"
                   onclick="window.__app.openTab('quiz15')"
-                  class="seg-btn !px-3.5 !py-1 !text-xs ${
+                  class="seg-btn !px-3.5 !py-1 !text-xs whitespace-nowrap ${
                     is15mTab
                       ? "seg-btn-active text-indigo-600 dark:text-indigo-300"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -1034,11 +1322,11 @@
               : ""
           }
 
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0 md:justify-self-end">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             ${
               CONFIG.SWITCH_LINK && !isQuiz
                 ? `
-                <a href="${escapeHtml(CONFIG.SWITCH_LINK.href)}" class="btn btn-soft px-2.5 sm:px-3 py-1.5 text-xs">
+                <a href="${escapeHtml(CONFIG.SWITCH_LINK.href)}" class="btn btn-soft px-2.5 sm:px-3 text-xs">
                   <span>${escapeHtml(CONFIG.SWITCH_LINK.label)}</span>
                   ${ICONS.arrowRight}
                 </a>
@@ -1048,10 +1336,9 @@
             ${
               hasName && !isQuiz
                 ? `
-                <button onclick="window.__app.startEditProfile()" title="Bấm để đổi tên đăng nhập" class="btn btn-glass hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs max-w-[190px] lg:max-w-[230px]">
+                <button onclick="window.__app.startEditProfile()" title="Bấm để đổi tên đăng nhập" class="btn btn-glass hidden xl:inline-flex px-3 text-xs max-w-[180px]">
                   <span class="text-slate-500 dark:text-slate-400 shrink-0">${ICONS.user}</span>
-                  <span class="truncate">${escapeHtml(state.player.name)}${state.player.className ? ` (${escapeHtml(state.player.className)})` : ""}</span>
-                  <span class="text-indigo-600 dark:text-indigo-400 shrink-0">Đổi tên</span>
+                  <span class="truncate">${escapeHtml(state.player.name)}</span>
                 </button>
               `
                 : ""
@@ -1059,32 +1346,47 @@
             ${
               state.view === "quiz"
                 ? `
-                <div style="contain: layout style" class="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/75 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 font-mono text-xs sm:text-sm font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
+                <div style="contain: layout style" class="flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3 rounded-full bg-white/75 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 font-mono text-xs sm:text-sm font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
                   <span>⏱</span>
                   <span id="live-timer">${formatTime(state.elapsedMs)}</span>
                 </div>
-                <button onclick="window.__app.submitQuiz()" class="btn btn-primary px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm">
+                <button onclick="window.__app.submitQuiz()" class="btn btn-primary px-3 sm:px-4 text-xs sm:text-sm">
                   Nộp bài
                 </button>
               `
                 : state.leaderboardSource === "online"
                 ? `
-                <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/80 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-900 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  🟢 BXH Online
+                <span class="hidden xl:inline-flex items-center gap-2 h-9 px-3 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                  <span class="ux-live-dot" aria-hidden="true"></span>
+                  <span>BXH Online</span>
                 </span>
               `
                 : `
-                <button onclick="window.__app.openSetupModal(true)" class="btn btn-glass hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs">
+                <button onclick="window.__app.openSetupModal(true)" class="btn btn-glass hidden xl:inline-flex px-3 text-xs">
                   ${ICONS.settings}
                   <span>Bật BXH Online</span>
                 </button>
               `
             }
-            <button onclick="window.__xmasIntro?.open()" title="Xem lại Intro Giáng Sinh" aria-label="Xem lại Intro Giáng Sinh" class="btn btn-glass w-9 h-9 text-amber-500 dark:text-amber-300 ${state.view === "quiz" ? "hidden sm:inline-flex" : ""}">
+            <button onclick="window.__xmasIntro?.open()" title="Xem lại Intro Giáng Sinh" aria-label="Xem lại Intro Giáng Sinh" class="btn btn-glass w-9 h-9 text-amber-500 dark:text-amber-300 hidden sm:inline-flex">
               ${ICONS.sparkles}
             </button>
-            <button id="theme-toggle-btn" onclick="window.__app.toggleTheme()" aria-label="Đổi giao diện sáng tối" class="btn btn-glass w-9 h-9 rounded-xl">
-              ${isDark ? ICONS.sun : ICONS.moon}
+            <button
+              type="button"
+              data-lite-toggle
+              aria-pressed="${document.documentElement.classList.contains("lite-mode") ? "true" : "false"}"
+              onclick="window.__app.toggleLiteMode()"
+              aria-label="Tối ưu cho điện thoại yếu"
+              title="Tối ưu cho điện thoại yếu"
+              class="ux-lite-btn"
+            >
+              ${ICONS.zap}
+              <span class="hidden lg:inline">Nhẹ</span>
+            </button>
+            <button id="theme-toggle-btn" type="button" role="switch" aria-checked="${isDark ? "true" : "false"}" onclick="window.__app.toggleTheme()" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện Sáng / Tối" class="ux-sky-toggle">
+              <span class="ux-sky-clouds" aria-hidden="true"></span>
+              <span class="ux-sky-stars" aria-hidden="true"></span>
+              <span class="ux-sky-thumb" aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -1124,9 +1426,10 @@
     `;
   }
 
-  function renderLeaderboardTable(limit = 15, compact = false) {
-    const entries = state.leaderboard.slice(0, limit);
-    const isOnline = state.leaderboardSource === "online";
+  function renderLeaderboardTable(limit = 15, compact = false, board = null) {
+    const meta = getBoardMeta(board);
+    const entries = meta.entries.slice(0, limit);
+    const isOnline = meta.source === "online";
 
     return `
       <div class="rounded-2xl glass-panel overflow-hidden">
@@ -1138,8 +1441,8 @@
               <div>
                 <div class="flex items-center gap-2">
                   <span class="text-amber-500 dark:text-amber-300">${ICONS.trophy}</span>
-                  <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Bảng Xếp Hạng Đua Top 1</h2>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                  <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">${meta.title}</h2>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
                     isOnline
                       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
                       : "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/25"
@@ -1159,9 +1462,9 @@
                       </button>`
                     : ""
                 }
-                <button onclick="window.__app.fetchLeaderboard()" class="btn btn-glass px-2.5 py-1.5 rounded-xl text-xs">
+                <button onclick="window.__app.fetchLeaderboard('${meta.key}')" class="btn btn-glass px-2.5 py-1.5 rounded-xl text-xs">
                   ${ICONS.refresh}
-                  <span>${state.leaderboardLoading ? "Đang tải..." : "Làm mới"}</span>
+                  <span>${meta.loading ? "Đang tải..." : "Làm mới"}</span>
                 </button>
               </div>
             </div>
@@ -1169,8 +1472,8 @@
         }
 
         ${
-          state.leaderboardError
-            ? `<div class="px-4 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-b border-amber-200 dark:border-amber-900">${escapeHtml(state.leaderboardError)}</div>`
+          meta.error
+            ? `<div class="px-4 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-b border-amber-200 dark:border-amber-900">${escapeHtml(meta.error)}</div>`
             : ""
         }
 
@@ -1178,7 +1481,7 @@
           entries.length === 0
             ? `
             <div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              Chưa có ai ghi danh. Hãy là người đầu tiên hoàn thành bài thi ${ALL_QUESTIONS.length} câu để chiếm <strong>Top 1</strong>!
+              Chưa có ai ghi danh. Hãy là người đầu tiên hoàn thành bài thi ${meta.totalQuestions} câu để chiếm <strong>Top 1</strong>!
             </div>
           `
             : `
@@ -1212,14 +1515,14 @@
                           : isTop3
                           ? "bg-slate-500/[0.04] hover:bg-white/[0.06] cursor-pointer"
                           : "hover:bg-slate-900/[0.02] dark:hover:bg-white/[0.03]";
-                      const clickAttr = isTop3 ? `onclick="window.__app.openHonorModal(${i})" title="Bấm để vinh danh"` : "";
+                      const clickAttr = isTop3 ? `onclick="window.__app.openHonorModal(${i}, '${meta.key}')" title="Bấm để vinh danh"` : "";
                       return `
                         <tr class="transition-colors ${rowHighlight}" ${clickAttr}>
                           <td class="px-2.5 sm:px-4 py-2.5 sm:py-3">${rankBadge}</td>
                           <td class="px-2.5 sm:px-4 py-2.5 sm:py-3">
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
                               <span class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(e.name)}</span>
-                              ${rank === 1 ? `<span class="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">Vinh danh</span>` : ""}
+                              ${rank === 1 ? `<span class="hidden sm:inline-flex whitespace-nowrap text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">Vinh danh</span>` : ""}
                             </div>
                             ${e.className ? `<div class="text-xs text-slate-500 dark:text-slate-400">Lớp ${escapeHtml(e.className)}</div>` : ""}
                           </td>
@@ -1248,7 +1551,7 @@
               ${escapeHtml(state.player.name.charAt(0).toUpperCase())}
             </div>
             <div>
-              <div class="text-xs text-indigo-600 dark:text-indigo-300 font-medium">Đã lưu đăng nhập</div>
+              <div class="text-xs text-indigo-600 dark:text-indigo-300 font-medium">Đã lưu • Dùng chung Tin Học, Lịch Sử &amp; 15p</div>
               <div class="text-sm font-bold text-slate-900 dark:text-slate-100">
                 ${escapeHtml(state.player.name)}
                 ${state.player.className ? `<span class="text-xs font-normal text-slate-500 dark:text-slate-400">• Lớp ${escapeHtml(state.player.className)}</span>` : ""}
@@ -1274,7 +1577,7 @@
               type="text"
               value="${escapeHtml(state.player.name)}"
               oninput="window.__app.syncInputsToPlayer()"
-              placeholder="Ghi gì chả được"
+              placeholder="Ghi Tên Của Bạn"
               class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -1287,7 +1590,7 @@
               type="text"
               value="${escapeHtml(state.player.className)}"
               oninput="window.__app.syncInputsToPlayer()"
-              placeholder="Ghi gì chả được"
+              placeholder="Ghi Lớp Của Bạn"
               class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -1385,28 +1688,28 @@
 
         <!-- Live Motivation Stats Strip -->
         <div class="glide-in glide-d1 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          <div class="glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="ux-glow-card glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center justify-center shrink-0">${ICONS.target}</div>
             <div class="min-w-0">
               <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ngân hàng đề</div>
               <div class="text-xs sm:text-base font-extrabold text-slate-900 dark:text-white tabular-nums truncate">${ALL_QUESTIONS.length} câu • ${totalPts} ý</div>
             </div>
           </div>
-          <div class="glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="ux-glow-card glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0" style="--card-spotlight: rgba(56, 189, 248, 0.14); --card-border-glow: rgba(56, 189, 248, 0.55);">
             <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/20 flex items-center justify-center shrink-0">${ICONS.flame}</div>
             <div class="min-w-0">
               <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Đang đua Top</div>
               <div class="text-xs sm:text-base font-extrabold text-slate-900 dark:text-white tabular-nums truncate">${state.leaderboard.length} tài khoản IP</div>
             </div>
           </div>
-          <div class="glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="ux-glow-card glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0" style="--card-spotlight: rgba(245, 158, 11, 0.14); --card-border-glow: rgba(245, 158, 11, 0.55);">
             <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex items-center justify-center shrink-0">${ICONS.zap}</div>
             <div class="min-w-0">
               <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kỷ lục tốc độ</div>
               <div class="text-xs sm:text-base font-extrabold font-mono text-slate-900 dark:text-white tabular-nums truncate">${fastestMs ? formatTimeCompact(fastestMs) : "Chưa có"}</div>
             </div>
           </div>
-          <div class="glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="ux-glow-card glass-panel rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0" style="--card-spotlight: rgba(16, 185, 129, 0.14); --card-border-glow: rgba(16, 185, 129, 0.55);">
             <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center shrink-0">${ICONS.trophy}</div>
             <div class="min-w-0">
               <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Thành tích của bạn</div>
@@ -1417,7 +1720,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-7 space-y-6 min-w-0">
-            <div class="glide-in glide-d1 rounded-2xl glass-panel p-4 sm:p-7 space-y-5">
+            <div class="ux-glow-card glide-in glide-d1 rounded-3xl glass-panel p-4 sm:p-7 space-y-5">
               <div class="inline-flex items-center gap-2 max-w-full px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[11px] sm:text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                 <span class="shrink-0">${ICONS.sparkles}</span>
                 <span class="truncate">${escapeHtml(CONFIG.APP_TITLE || "ÔN TẬP CUỐI HK1 – TIN HỌC 12")}</span>
@@ -1442,7 +1745,7 @@
 
               <button
                 onclick="window.__app.startQuiz('full')"
-                class="btn btn-primary btn-sheen w-full h-12 text-sm sm:text-base"
+                class="ux-liquid-btn ux-magnetic w-full h-12 text-sm sm:text-base"
               >
                 ${ICONS.trophy}
                 <span>Bắt đầu Đua Top 1 (Toàn bộ ${ALL_QUESTIONS.length} câu)</span>
@@ -1476,8 +1779,30 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 ml-auto">
-                  <button type="button" onclick="window.__app.clearWrongBank()" class="btn btn-glass px-2.5 py-1.5 text-xs">Xóa</button>
-                  <button type="button" onclick="window.__app.startQuiz('wrong_bank')" class="btn btn-primary px-3.5 py-1.5 text-xs">Ôn ngay</button>
+                  <button type="button" onclick="window.__app.clearWrongBank()" class="btn btn-glass text-xs">Xóa</button>
+                  <button type="button" onclick="window.__app.startQuiz('wrong_bank')" class="btn btn-primary text-xs">Ôn ngay</button>
+                </div>
+              </div>
+              `
+                  : ""
+              }
+
+              ${
+                getHistoryList().length > 0
+                  ? `
+              <div class="p-3.5 rounded-2xl border border-sky-500/25 bg-sky-500/[0.07] dark:bg-sky-500/[0.1] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+                    ${ICONS.clock}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">Bài đã làm (${getHistoryList().length} lượt)</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Xem lại điểm số, đáp án &amp; giải thích các lần thi trước</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 ml-auto">
+                  <button type="button" onclick="window.__app.clearHistoryList()" class="btn btn-glass text-xs">Xóa</button>
+                  <button type="button" onclick="window.__app.openHistoryModal(true)" class="btn btn-primary text-xs">Xem lại</button>
                 </div>
               </div>
               `
@@ -1533,7 +1858,7 @@
                   return `
                     <button
                       onclick="window.__app.startQuiz('lesson', '${l.id}')"
-                      class="btn-glide hover-lift active:scale-[0.98] group text-left p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:bg-white/90 dark:hover:bg-white/[0.07] ${acc.ring}"
+                      class="ux-glow-card btn-glide hover-lift active:scale-[0.98] group text-left p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:bg-white/90 dark:hover:bg-white/[0.07] ${acc.ring}"
                     >
                       <div class="flex items-center justify-between mb-1.5">
                         <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${acc.text}">
@@ -1606,8 +1931,8 @@
               </div>
             </div>
           </div>
-          <div class="w-full sm:w-56 h-2 rounded-full bg-slate-200/80 dark:bg-slate-800/80 overflow-hidden">
-            <div id="quiz-progress-bar" class="h-full w-full origin-left bg-gradient-to-r from-indigo-500 to-violet-500 transition-transform duration-300 ease-out" style="transform: scaleX(${ratio})"></div>
+          <div class="w-full sm:w-56 h-2.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden p-[1px]">
+            <div id="quiz-progress-bar" class="ux-progress-bar h-full w-full origin-left rounded-full transition-transform duration-300 ease-out" style="transform: scaleX(${ratio})"></div>
           </div>
         </div>
 
@@ -1646,10 +1971,10 @@
                             .map(([optKey, optVal]) => {
                               const checked = userAns === optKey;
                               return `
-                                <label data-mcq-opt="${optKey}" class="btn-glide flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
+                                <label data-mcq-opt="${optKey}" data-selected="${checked ? "true" : "false"}" class="ux-opt-card flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer ${
                                   checked
-                                    ? "border-indigo-500 bg-indigo-50/75 dark:bg-indigo-950/45 dark:border-indigo-500 shadow-xs"
-                                    : "border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+                                    ? "border-indigo-500/80 bg-indigo-50/85 dark:bg-indigo-500/15 dark:border-indigo-400/70 shadow-sm shadow-indigo-500/10"
+                                    : "border-slate-200/85 dark:border-white/10 bg-white/55 dark:bg-white/[0.02] hover:border-indigo-400/50 dark:hover:border-indigo-400/40"
                                 }">
                                   <input
                                     type="radio"
@@ -1657,10 +1982,14 @@
                                     value="${optKey}"
                                     ${checked ? "checked" : ""}
                                     onchange="window.__app.setMcqAnswer('${q.id}', '${optKey}')"
-                                    class="mt-0.5 accent-indigo-600"
+                                    class="sr-only"
                                   />
-                                  <div class="text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-                                    <span class="font-bold mr-1">${optKey}.</span>
+                                  <span data-opt-badge class="ux-opt-badge ${
+                                    checked
+                                      ? "bg-indigo-600 text-white dark:bg-indigo-400 dark:text-slate-950"
+                                      : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                                  }">${optKey}</span>
+                                  <div class="text-sm leading-relaxed text-slate-800 dark:text-slate-200 pt-0.5">
                                     <span>${formatRichText(optVal)}</span>
                                   </div>
                                 </label>
@@ -1795,46 +2124,63 @@
       return true;
     });
 
+    const scoreNum = Math.max(0, Math.min(10, Number(r.score10) || 0));
+    const ringOffset = (251.33 * (1 - scoreNum / 10)).toFixed(2);
+    const ringStroke = scoreNum >= 8 ? "#10B981" : scoreNum >= 5 ? "#6366F1" : "#F43F5E";
+
     return `
       <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-5 sm:space-y-6">
-        <div class="glide-in rounded-2xl glass-panel p-6">
+        <div class="ux-glow-card glide-in rounded-3xl glass-panel p-6">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="space-y-2">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
-                <span>✅ Đã hoàn thành bài làm</span>
-                ${r.rank ? `<span>• Hạng hiện tại: #${r.rank}</span>` : ""}
-                ${
-                  r.submittedToLeaderboard
-                    ? `<span class="opacity-80">• ${r.isNewBest ? "Kỷ lục mới" : "Giữ kỷ lục tốt nhất của IP"}</span>`
-                    : ""
-                }
+            <div class="flex items-center gap-5">
+              <!-- 081 / 099 | Animated Score Ring -->
+              <div class="ux-score-ring-wrap" aria-label="Điểm số ${r.score10} trên 10">
+                <svg class="ux-score-ring-svg" viewBox="0 0 96 96">
+                  <circle class="ux-score-ring-track" cx="48" cy="48" r="40"></circle>
+                  <circle class="ux-score-ring-fill" cx="48" cy="48" r="40" stroke="${ringStroke}" style="stroke-dashoffset: ${ringOffset};"></circle>
+                </svg>
+                <div class="ux-score-ring-center">
+                  <span class="text-xl font-black tabular-nums text-slate-900 dark:text-white">${r.score10}</span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">/ 10đ</span>
+                </div>
               </div>
-              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50">
-                ${r.score10} <span class="text-base font-semibold text-slate-500">/ 10 điểm</span>
-              </h1>
-              <p class="text-sm text-slate-600 dark:text-slate-400">
-                Đúng <strong>${r.correct}/${r.total} ý</strong> • Thời gian: <strong class="font-mono">${formatTimeCompact(r.timeMs)}</strong>
-              </p>
+              <div class="space-y-2">
+                <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+                  <span>${r.fromHistory ? `🕒 Bài làm cũ (${escapeHtml(r.historyLabel || "Lịch sử")}${r.historyDate ? ` • ${formatHistoryDate(r.historyDate)}` : ""})` : "✓ Đã hoàn thành bài làm"}</span>
+                  ${r.rank ? `<span>• Hạng: #${r.rank}</span>` : ""}
+                  ${
+                    r.submittedToLeaderboard
+                      ? `<span class="opacity-85">• ${r.isNewBest ? "Kỷ lục mới" : "Giữ kỷ lục tốt nhất của IP"}</span>`
+                      : ""
+                  }
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-50">
+                  ${scoreNum >= 9 ? "Xuất sắc!" : scoreNum >= 8 ? "Rất tốt!" : scoreNum >= 5 ? "Hoàn thành tốt" : "Cố lên nhé!"}
+                </h1>
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                  Đúng <strong>${r.correct}/${r.total} ý</strong> • Thời gian: <strong class="font-mono">${formatTimeCompact(r.timeMs)}</strong>
+                </p>
+              </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 w-full md:w-auto">
-              <button onclick="window.__app.openManualLbModal(true)" class="btn btn-amber px-3 sm:px-4 py-2.5 text-xs sm:text-sm">
+            <div class="ux-results-actions grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 w-full md:w-auto">
+              <button onclick="window.__app.openManualLbModal(true)" class="btn btn-amber text-xs sm:text-sm">
                 ${ICONS.trophy}
                 <span>Xem BXH</span>
               </button>
-              <button onclick="window.__app.copyAchievement()" class="btn btn-glass px-3 sm:px-4 py-2.5 text-xs sm:text-sm">
+              <button onclick="window.__app.copyAchievement()" class="btn btn-glass text-xs sm:text-sm">
                 ${ICONS.copy}
                 <span>Copy điểm</span>
               </button>
               ${
                 wrongCount > 0
-                  ? `<button onclick="window.__app.retryWrongQuestions()" class="btn btn-danger px-3 sm:px-4 py-2.5 text-xs sm:text-sm">
+                  ? `<button onclick="window.__app.retryWrongQuestions()" class="btn btn-danger text-xs sm:text-sm">
                       ${ICONS.refresh}
                       <span>Làm lại ${wrongCount} câu sai</span>
                     </button>`
                   : ""
               }
-              <button onclick="window.__app.goHome()" class="btn btn-primary px-3 sm:px-4 py-2.5 text-xs sm:text-sm ${wrongCount === 0 ? "col-span-2 sm:col-span-1" : ""}">
+              <button onclick="window.__app.goHome()" class="btn btn-primary text-xs sm:text-sm ${wrongCount === 0 ? "col-span-2 sm:col-span-1" : ""}">
                 ${ICONS.home}
                 <span>${state.returnView === "quiz15" ? "Về Ôn 15 phút" : "Về trang chủ"}</span>
               </button>
@@ -1866,6 +2212,43 @@
             `
               : ""
           }
+        </div>
+
+        <div class="ux-glow-card glide-in glide-d1 rounded-2xl glass-panel border border-amber-500/25 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span class="mt-1 sm:mt-0 w-2 h-2 rounded-full bg-amber-500 shrink-0 shadow-sm shadow-amber-500/60" aria-hidden="true"></span>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+              <strong class="font-bold text-slate-900 dark:text-white">Đáp án do Admin biên soạn.</strong> Phát hiện sai sót vui lòng liên hệ Admin:
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a
+              href="https://www.facebook.com/share/1CTiuah7tW/?mibextid=wwXIfr"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-soft px-3.5 py-1.5 text-xs"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/></svg>
+              <span>Facebook Admin</span>
+            </a>
+            <a
+              href="https://zalo.me/0876516166"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-glass px-3.5 py-1.5 text-xs font-mono"
+            >
+              <span>Zalo: 0876516166</span>
+            </a>
+            <button
+              type="button"
+              onclick="window.__app.copyAdminZalo()"
+              title="Sao chép số Zalo Admin"
+              aria-label="Sao chép số Zalo Admin"
+              class="btn btn-glass px-2.5 py-1.5 text-xs"
+            >
+              ${ICONS.copy}
+            </button>
+          </div>
         </div>
 
         <div class="space-y-4">
@@ -2015,6 +2398,7 @@
     if (!isAuto && !isManual) return "";
 
     const r = state.result;
+    const meta = getBoardMeta();
     const closeFn = isAuto ? "window.__app.closeSubmitLbModal()" : "window.__app.openManualLbModal(false)";
 
     return `
@@ -2023,7 +2407,7 @@
           <div class="flex items-center justify-between gap-3">
             <div>
               <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                🏆 Bảng Xếp Hạng Top 1
+                🏆 ${meta.title}
               </h3>
               ${
                 r
@@ -2047,7 +2431,7 @@
           }
 
           <div class="overflow-y-auto flex-1">
-            ${renderLeaderboardTable(15, true)}
+            ${renderLeaderboardTable(15, true, meta.key)}
           </div>
         </div>
       </div>
@@ -2114,15 +2498,22 @@
 
   function renderToast() {
     if (!state.toast) return "";
+    const dotColor =
+      state.toast.type === "error"
+        ? "bg-rose-400"
+        : state.toast.type === "success"
+        ? "bg-emerald-400"
+        : "bg-indigo-400";
     const color =
       state.toast.type === "error"
-        ? "bg-rose-600/90 text-white border-rose-400/40"
+        ? "bg-rose-950/90 text-rose-50 border-rose-400/35"
         : state.toast.type === "success"
-        ? "bg-emerald-600/90 text-white border-emerald-400/40"
-        : "bg-slate-900/90 text-white dark:bg-slate-100/90 dark:text-slate-900 border-white/15";
+        ? "bg-emerald-950/90 text-emerald-50 border-emerald-400/35"
+        : "bg-[#13141C]/92 text-[#F4F0E8] dark:bg-[#F4F0E8]/95 dark:text-[#13141C] border-white/15 dark:border-black/10";
     return `
-      <div id="toast-pill" class="toast-in fixed bottom-5 left-1/2 z-50 px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs sm:text-sm font-semibold shadow-xl ${color}">
-        ${escapeHtml(state.toast.message)}
+      <div id="toast-pill" class="toast-in fixed bottom-5 left-1/2 z-50 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full border backdrop-blur-xl text-xs sm:text-sm font-semibold shadow-2xl ${color}">
+        <span class="w-2 h-2 rounded-full shrink-0 ${dotColor}"></span>
+        <span>${escapeHtml(state.toast.message)}</span>
       </div>
     `;
   }
@@ -2178,7 +2569,7 @@
               ${ICONS.sparkles}
               <span>Chúc mừng</span>
             </button>
-            <button onclick="window.__app.closeHonorModal(); window.__app.startQuiz('full');" class="btn btn-primary btn-sheen flex-1 py-2.5 text-xs">
+            <button onclick="window.__app.closeHonorModal(); window.__app.startQuiz('${state.honorEntry?.board === "15m" ? "quiz15" : "full"}');" class="btn btn-primary btn-sheen flex-1 py-2.5 text-xs">
               ${ICONS.zap}
               <span>Thách đấu phá kỷ lục</span>
             </button>
@@ -2188,10 +2579,237 @@
     `;
   }
 
+  function triggerCompletedIsland() {
+    if (state.islandTimer) clearTimeout(state.islandTimer);
+    if (state.islandHideTimer) clearTimeout(state.islandHideTimer);
+    state.islandCompleted = true;
+    state.islandExpanded = true;
+    renderModal();
+    state.islandTimer = setTimeout(() => {
+      const islandEl = document.getElementById("ux-dynamic-island");
+      if (islandEl) islandEl.classList.add("is-leaving");
+      state.islandHideTimer = setTimeout(() => {
+        state.islandCompleted = false;
+        state.islandExpanded = false;
+        renderModal();
+      }, 320);
+    }, 4000);
+  }
+
+  function dismissCompletedIsland() {
+    if (state.islandTimer) clearTimeout(state.islandTimer);
+    if (state.islandHideTimer) clearTimeout(state.islandHideTimer);
+    const islandEl = document.getElementById("ux-dynamic-island");
+    if (islandEl) islandEl.classList.add("is-leaving");
+    setTimeout(() => {
+      state.islandCompleted = false;
+      state.islandExpanded = false;
+      renderModal();
+    }, 240);
+  }
+
+  function toggleDynamicIsland() {
+    if (state.islandCompleted) return;
+    state.islandExpanded = !state.islandExpanded;
+    renderModal();
+  }
+
+  function renderDynamicIsland() {
+    // 1. Completion celebration state (auto-hides after 4s)
+    if (state.islandCompleted && state.result) {
+      const r = state.result;
+      const pct = Math.round((r.correct / Math.max(1, r.total)) * 100);
+      return `
+        <div class="ux-island-wrap" role="status" aria-live="polite">
+          <div id="ux-dynamic-island" class="ux-island is-expanded ux-island-enter">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+                  ${ICONS.check}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                    <span>Hoàn thành bài làm!</span>
+                    ${r.rank ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400/20 text-amber-200 border border-amber-400/35">#${r.rank}</span>` : ""}
+                  </div>
+                  <div class="text-[11px] text-slate-300 tabular-nums truncate">
+                    <strong class="text-emerald-300">${r.score10}/10đ</strong> • ${r.correct}/${r.total} ý (${pct}%) • <span class="font-mono">${formatTimeCompact(r.timeMs)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.__app.dismissCompletedIsland(); window.__app.openManualLbModal(true);" class="ux-island-btn ux-island-btn-primary">
+                  ${ICONS.trophy}
+                  <span>BXH</span>
+                </button>
+                <button type="button" onclick="window.__app.dismissCompletedIsland()" aria-label="Đóng thông báo" class="ux-island-btn !px-2">
+                  ${ICONS.x}
+                </button>
+              </div>
+            </div>
+            <div class="ux-island-countdown" aria-hidden="true">
+              <div class="ux-island-countdown-bar"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. Active quiz Dynamic Island (Compact <-> Expanded)
+    if (state.view === "quiz") {
+      const answeredCount = state.questions.filter(isQuestionAnswered).length;
+      const totalQ = Math.max(1, state.questions.length);
+      const ratio = answeredCount / totalQ;
+
+      if (!state.islandExpanded) {
+        return `
+          <div class="ux-island-wrap">
+            <button
+              id="ux-dynamic-island"
+              type="button"
+              onclick="window.__app.toggleDynamicIsland()"
+              aria-expanded="false"
+              title="Bấm để mở rộng tiến độ làm bài"
+              class="ux-island is-compact flex items-center justify-between gap-3"
+            >
+              <span class="flex items-center gap-2 text-[11px] font-bold text-slate-100">
+                <span class="ux-live-dot" aria-hidden="true"></span>
+                <span id="island-progress-text" class="tabular-nums">${answeredCount}/${state.questions.length} câu</span>
+              </span>
+              <span id="island-timer" class="font-mono text-[11px] font-bold tabular-nums text-indigo-300">
+                ${formatTime(state.elapsedMs)}
+              </span>
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="ux-island-wrap">
+          <div id="ux-dynamic-island" class="ux-island is-expanded">
+            <div class="flex items-center justify-between gap-3 mb-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="ux-live-dot shrink-0" aria-hidden="true"></span>
+                <span class="text-xs font-extrabold text-white truncate">Đang làm bài</span>
+                <span id="island-progress-text" class="text-[11px] font-semibold text-slate-300 tabular-nums shrink-0">${answeredCount}/${state.questions.length} câu</span>
+              </div>
+              <span id="island-timer" class="font-mono text-xs font-extrabold tabular-nums text-indigo-300 shrink-0">
+                ${formatTime(state.elapsedMs)}
+              </span>
+            </div>
+
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mb-3">
+              <div id="island-progress-bar" class="ux-progress-bar h-full w-full origin-left rounded-full transition-transform duration-300 ease-out" style="transform: scaleX(${ratio})"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="window.__app.toggleMobileNav()" class="ux-island-btn">
+                  ${ICONS.list}
+                  <span>Bảng câu</span>
+                </button>
+                <button type="button" onclick="window.__app.submitQuiz()" class="ux-island-btn ux-island-btn-primary">
+                  ${ICONS.check}
+                  <span>Nộp bài</span>
+                </button>
+              </div>
+              <button type="button" onclick="window.__app.toggleDynamicIsland()" class="ux-island-btn" aria-label="Thu gọn">
+                <span>Thu gọn</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return "";
+  }
+
+  function renderHistoryModal() {
+    if (!state.historyModalOpen) return "";
+    const list = getHistoryList();
+
+    return `
+      <div class="modal-backdrop-in fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4" onclick="window.__app.openHistoryModal(false)">
+        <div class="modal-panel-in w-full max-w-2xl rounded-3xl glass-panel p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="text-indigo-600 dark:text-indigo-300">${ICONS.clock}</span>
+                <span>Lịch sử làm bài</span>
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Lưu tối đa 25 lượt làm gần nhất trên máy để bạn mở lại xem đáp án &amp; giải thích.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${
+                list.length > 0
+                  ? `<button type="button" onclick="window.__app.clearHistoryList()" class="btn btn-danger text-xs">Xóa hết</button>`
+                  : ""
+              }
+              <button type="button" onclick="window.__app.openHistoryModal(false)" class="btn btn-glass text-xs">Đóng</button>
+            </div>
+          </div>
+
+          <div class="overflow-y-auto flex-1 space-y-2.5 pr-1">
+            ${
+              list.length === 0
+                ? `
+                <div class="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/50 dark:bg-white/[0.03] p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  Chưa có bài làm nào được lưu. Hoàn thành và nộp 1 bài để xem lại đáp án tại đây nhé!
+                </div>
+              `
+                : list
+                    .map((item) => {
+                      const s = Number(item.score10) || 0;
+                      const scoreCls =
+                        s >= 8
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                          : s >= 5
+                          ? "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25"
+                          : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25";
+                      return `
+                        <div class="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/65 dark:bg-white/[0.03] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <div class="px-2.5 py-1.5 rounded-xl border text-sm font-black tabular-nums shrink-0 ${scoreCls}">
+                              ${s.toFixed(2)}đ
+                            </div>
+                            <div class="min-w-0">
+                              <div class="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                ${escapeHtml(item.modeLabel || "Bài làm")}
+                              </div>
+                              <div class="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 tabular-nums">
+                                <span>Đúng <strong>${item.correct}/${item.total}</strong> ý</span>
+                                <span>•</span>
+                                <span class="font-mono">${formatTimeCompact(item.timeMs)}</span>
+                                ${item.createdAt ? `<span>•</span><span>${formatHistoryDate(item.createdAt)}</span>` : ""}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onclick="window.__app.openHistoryAttempt('${item.id}')"
+                            class="btn btn-soft text-xs shrink-0 self-end sm:self-center"
+                          >
+                            <span>Xem đáp án</span>
+                            ${ICONS.arrowRight}
+                          </button>
+                        </div>
+                      `;
+                    })
+                    .join("")
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderModal() {
     const modalRoot = document.getElementById("modal-root");
     if (!modalRoot) return;
-    modalRoot.innerHTML = renderLeaderboardModal() + renderSetupModal() + renderMobileNavModal() + renderHonorModal();
+    modalRoot.innerHTML = renderDynamicIsland() + renderLeaderboardModal() + renderSetupModal() + renderMobileNavModal() + renderHonorModal() + renderHistoryModal();
   }
 
   function renderQuiz15Home() {
@@ -2201,7 +2819,7 @@
     const totalPts = countTotalPoints(QUIZ_15M_QUESTIONS);
 
     return `
-      <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-5 sm:space-y-6">
+      <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-5 sm:space-y-6">
         ${
           draft
             ? `
@@ -2219,72 +2837,104 @@
             : ""
         }
 
-        <div class="glide-in rounded-2xl glass-panel p-4 sm:p-8 space-y-6">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-            ${ICONS.zap}
-            <span>ÔN KIỂM TRA 15 PHÚT • TIN HỌC 12</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 min-w-0">
+            <div class="ux-glow-card glide-in rounded-3xl glass-panel p-4 sm:p-7 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                ${ICONS.zap}
+                <span>ÔN KIỂM TRA 15 PHÚT • BXH RIÊNG</span>
+              </div>
+
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  Bộ đề Ôn 15 phút
+                </h1>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
+                  Tổng hợp <strong>${mcqCount} câu Trắc nghiệm</strong> và <strong>${tfCount} câu Đúng/Sai (${totalPts} ý)</strong> ôn tập HTML (Danh sách, Bảng, Liên kết, Đa phương tiện, Biểu mẫu). Hoàn thành toàn bộ ${QUIZ_15M_QUESTIONS.length} câu để đua <strong>BXH Ôn 15 phút riêng</strong> (không ảnh hưởng BXH HK1).
+                </p>
+              </div>
+
+              ${renderProfileBlock()}
+
+              <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                <div class="min-w-0 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03]">
+                  <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Tổng câu</div>
+                  <div class="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5 truncate">${QUIZ_15M_QUESTIONS.length} câu</div>
+                </div>
+                <div class="min-w-0 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03]">
+                  <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Tổng ý chấm</div>
+                  <div class="text-sm sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums mt-0.5 truncate">${totalPts} ý</div>
+                </div>
+                <div class="min-w-0 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03]">
+                  <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Cấu trúc</div>
+                  <div class="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5 truncate">${mcqCount} TN + ${tfCount} Đ/S</div>
+                </div>
+              </div>
+
+              <button
+                onclick="window.__app.startQuiz('quiz15')"
+                class="ux-liquid-btn ux-magnetic w-full h-12 text-sm sm:text-base"
+              >
+                ${ICONS.trophy}
+                <span>Đua Top 1 Ôn 15 phút (${QUIZ_15M_QUESTIONS.length} câu)</span>
+              </button>
+
+              ${
+                getHistoryList().length > 0
+                  ? `
+              <div class="p-3.5 rounded-2xl border border-sky-500/25 bg-sky-500/[0.07] dark:bg-sky-500/[0.1] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+                    ${ICONS.clock}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">Bài đã làm (${getHistoryList().length} lượt)</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Xem lại điểm số, đáp án &amp; giải thích các lần thi trước</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 ml-auto">
+                  <button type="button" onclick="window.__app.clearHistoryList()" class="btn btn-glass text-xs">Xóa</button>
+                  <button type="button" onclick="window.__app.openHistoryModal(true)" class="btn btn-primary text-xs">Xem lại</button>
+                </div>
+              </div>
+              `
+                  : ""
+              }
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <button
+                  onclick="window.__app.startQuiz('quiz15_mcq')"
+                  class="ux-glow-card btn-glide hover-lift text-left p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-indigo-400/60"
+                >
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Phần I</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">${mcqCount} câu</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Trắc nghiệm nhiều lựa chọn</span>
+                    <span class="text-slate-400">${ICONS.arrowRight}</span>
+                  </div>
+                </button>
+
+                <button
+                  onclick="window.__app.startQuiz('quiz15_tf')"
+                  class="ux-glow-card btn-glide hover-lift text-left p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-emerald-400/60"
+                >
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Phần II</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">${tfCount} câu (8 ý)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Trắc nghiệm Đúng / Sai</span>
+                    <span class="text-slate-400">${ICONS.arrowRight}</span>
+                  </div>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Bộ đề Ôn 15 phút
-            </h1>
-            <p class="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-              Tổng hợp <strong>${mcqCount} câu Trắc nghiệm</strong> và <strong>${tfCount} câu Đúng/Sai (${totalPts} ý)</strong> ôn tập HTML (Danh sách, Bảng, Liên kết, Đa phương tiện, Biểu mẫu). Làm bài độc lập, bấm giờ & xem giải thích chi tiết ngay sau khi nộp (không ảnh hưởng BXH HK1).
-            </p>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 sm:gap-3">
-            <div class="min-w-0 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03]">
-              <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Tổng câu</div>
-              <div class="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5 truncate">${QUIZ_15M_QUESTIONS.length} câu</div>
-            </div>
-            <div class="min-w-0 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03]">
-              <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Tổng ý chấm</div>
-              <div class="text-sm sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums mt-0.5 truncate">${totalPts} ý</div>
-            </div>
-            <div class="min-w-0 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03]">
-              <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Cấu trúc</div>
-              <div class="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5 truncate">${mcqCount} TN + ${tfCount} Đ/S</div>
-            </div>
-          </div>
-
-          <button
-            onclick="window.__app.startQuiz('quiz15')"
-            class="btn btn-primary btn-sheen w-full h-12 text-sm sm:text-base"
-          >
-            ${ICONS.zap}
-            <span>Bắt đầu làm đề Ôn 15 phút (${QUIZ_15M_QUESTIONS.length} câu)</span>
-          </button>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <button
-              onclick="window.__app.startQuiz('quiz15_mcq')"
-              class="btn-glide hover-lift text-left p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-indigo-400/60"
-            >
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Phần I</span>
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">${mcqCount} câu</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Trắc nghiệm nhiều lựa chọn</span>
-                <span class="text-slate-400">${ICONS.arrowRight}</span>
-              </div>
-            </button>
-
-            <button
-              onclick="window.__app.startQuiz('quiz15_tf')"
-              class="btn-glide hover-lift text-left p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-emerald-400/60"
-            >
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Phần II</span>
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">${tfCount} câu (8 ý)</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Trắc nghiệm Đúng / Sai</span>
-                <span class="text-slate-400">${ICONS.arrowRight}</span>
-              </div>
-            </button>
+          <div class="lg:col-span-5 glide-in glide-d2 min-w-0">
+            ${renderLeaderboardTable(10, false, "15m")}
           </div>
         </div>
       </main>
@@ -2341,8 +2991,37 @@
       state.setupModalOpen = open;
       renderModal();
     },
+    openHistoryModal: (open) => {
+      state.historyModalOpen = open;
+      renderModal();
+    },
+    openHistoryAttempt,
+    clearHistoryList,
     openHonorModal,
     closeHonorModal,
+    dismissAdminNotice,
+    toggleDynamicIsland,
+    dismissCompletedIsland,
+    toggleLiteMode: () => {
+      if (window.__uxLite) {
+        window.__uxLite.toggle();
+        const on = window.__uxLite.isOn();
+        showToast(on ? "Đã bật Chế độ nhẹ (tối ưu máy yếu)" : "Đã tắt Chế độ nhẹ", "info");
+      } else {
+        const next = !document.documentElement.classList.contains("lite-mode");
+        document.documentElement.classList.toggle("lite-mode", next);
+        try { localStorage.setItem("tin12_lite", next ? "1" : "0"); } catch {}
+        showToast(next ? "Đã bật Chế độ nhẹ (tối ưu máy yếu)" : "Đã tắt Chế độ nhẹ", "info");
+      }
+    },
+    copyAdminZalo: () => {
+      const zalo = "0876516166";
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(zalo).then(() => showToast("Đã sao chép Zalo Admin: 0876516166", "success"));
+      } else {
+        showToast("Zalo Admin: 0876516166", "info");
+      }
+    },
     fireConfetti,
     nextStudyTip,
     toggleShuffleQuestions,
@@ -2381,7 +3060,18 @@
     }
   };
 
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEYS.PLAYER) syncPlayerAcrossSubjects();
+  });
+  window.addEventListener("pageshow", syncPlayerAcrossSubjects);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncPlayerAcrossSubjects();
+  });
+
   applyTheme();
   render();
-  fetchLeaderboard();
+  fetchLeaderboard("hk1");
+  if (QUIZ_15M_QUESTIONS.length > 0) {
+    fetchLeaderboard("15m");
+  }
 })();
