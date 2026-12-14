@@ -301,6 +301,7 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div class="inline-flex p-1 rounded-full bg-white/5 border border-white/10">
           <button id="tab-tinhoc" onclick="switchSubject('tinhoc')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Tin Học</button>
+          <button id="tab-tinhoc15" onclick="switchSubject('tinhoc15')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">15 Phút</button>
           <button id="tab-lichsu" onclick="switchSubject('lichsu')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Lịch Sử</button>
         </div>
         <button onclick="triggerConfetti()" title="Bắn pháo hoa ăn mừng" class="btn btn-amber px-2.5 sm:px-3.5 py-1.5 text-xs">
@@ -347,6 +348,22 @@
       </div>
     </div>
 
+    <!-- Server Notice Editor (Unranked BXH Banner) -->
+    <div class="glide-in glide-d2 glass-panel p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-2.5">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-500/30">Thông báo BXH</span>
+      </div>
+      <input
+        type="text"
+        id="notice-input"
+        placeholder="Nhập thông báo ghim trên đầu BXH (để trống để tắt)..."
+        class="flex-1 h-10 px-4 rounded-full bg-black/45 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+      />
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="saveNoticeOnly()" class="btn btn-amber px-4 py-2 text-xs">Lưu thông báo</button>
+      </div>
+    </div>
+
     <!-- Control Actions Toolbar -->
     <div class="glide-in glide-d2 glass-panel p-3.5 sm:p-4 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
@@ -381,6 +398,13 @@
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
           <span>Xuất CSV</span>
         </button>
+        <button onclick="exportBackupJSON()" class="btn btn-glass px-3 sm:px-3.5 py-2 text-xs" title="Tải file JSON sao lưu toàn bộ BXH hiện tại">
+          <span>Sao lưu JSON</span>
+        </button>
+        <button onclick="document.getElementById('import-json-input').click()" class="btn btn-glass px-3 sm:px-3.5 py-2 text-xs" title="Khôi phục BXH từ file JSON đã sao lưu">
+          <span>Khôi phục JSON</span>
+        </button>
+        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
         <button onclick="clearAllData()" class="btn btn-danger px-3 sm:px-3.5 py-2 text-xs">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
           <span>Xóa Sạch</span>
@@ -489,12 +513,20 @@
 
     const SUBJECTS = {
       tinhoc: {
-        name: "Tin Học 12",
-        csvPrefix: "BangDiem_TinHoc12",
+        name: "Tin Học 12 (HK1)",
+        csvPrefix: "BangDiem_TinHoc12_HK1",
         maxTotal: 91,
         unit: "ý",
         apiUrl: "https://textdb.dev/api/data/tracnghiem-tinhoc12-hk1-v2-8f3c9a4e1d7b2056",
-        webHref: "../TinHoc/"
+        webHref: "../TinHoc/index.html"
+      },
+      tinhoc15: {
+        name: "Tin Học 12 (15 Phút)",
+        csvPrefix: "BangDiem_TinHoc12_15p",
+        maxTotal: 49,
+        unit: "ý",
+        apiUrl: "https://textdb.dev/api/data/tracnghiem-tinhoc12-15m-v2-6b2e8d1a9c4f7305",
+        webHref: "../TinHoc/index.html?tab=quiz15"
       },
       lichsu: {
         name: "Lịch Sử 12",
@@ -502,7 +534,7 @@
         maxTotal: 60,
         unit: "câu",
         apiUrl: "https://textdb.dev/api/data/tracnghiem-lichsu12-hk1-v2-4a7d2c9e5f1b8630",
-        webHref: "../LichSu/"
+        webHref: "../LichSu/index.html"
       }
     };
 
@@ -510,9 +542,13 @@
     if (window.QUIZ_CONFIG?.LEADERBOARD_API_URL) {
       SUBJECTS[activeSubjectKey].apiUrl = window.QUIZ_CONFIG.LEADERBOARD_API_URL;
     }
+    if (window.QUIZ_CONFIG?.LEADERBOARD_15M_API_URL) {
+      SUBJECTS.tinhoc15.apiUrl = window.QUIZ_CONFIG.LEADERBOARD_15M_API_URL;
+    }
     const getSubject = () => SUBJECTS[activeSubjectKey];
     let entries = [];
     let filteredEntries = [];
+    let currentNotice = "";
 
     function syncSubjectUI() {
       const sub = getSubject();
@@ -528,7 +564,7 @@
         inp.max = String(sub.maxTotal);
         inp.placeholder = String(sub.maxTotal);
       }
-      ["tinhoc", "lichsu"].forEach((k) => {
+      ["tinhoc", "tinhoc15", "lichsu"].forEach((k) => {
         const btn = document.getElementById(`tab-${k}`);
         if (!btn) return;
         btn.className = k === activeSubjectKey
@@ -634,6 +670,9 @@
         let parsed = text ? JSON.parse(text) : {};
         if (typeof parsed === "string") parsed = JSON.parse(parsed);
         entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+        currentNotice = typeof parsed.notice === "string" ? parsed.notice : "";
+        const noticeInput = document.getElementById("notice-input");
+        if (noticeInput) noticeInput.value = currentNotice;
         sortEntries();
         populateClassFilter();
         applyFilter();
@@ -942,14 +981,22 @@
       alert("Đã reset Bảng Xếp Hạng về 0!");
     }
 
+    async function saveNoticeOnly() {
+      const noticeInput = document.getElementById("notice-input");
+      currentNotice = noticeInput ? noticeInput.value.trim() : "";
+      await saveEntries(entries);
+    }
+
     async function saveEntries(newEntries) {
       const status = document.getElementById("status-text");
       status.textContent = "Đang lưu...";
       try {
+        const bodyObj = { entries: newEntries };
+        if (currentNotice) bodyObj.notice = currentNotice;
         const res = await fetch(getSubject().apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ entries: newEntries })
+          body: JSON.stringify(bodyObj)
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
         entries = newEntries;
@@ -961,6 +1008,50 @@
       } catch (err) {
         alert("Lỗi khi lưu dữ liệu: " + err.message);
         loadData();
+      }
+    }
+
+    function exportBackupJSON() {
+      const sub = getSubject();
+      const payload = {
+        board: activeSubjectKey,
+        exportedAt: new Date().toISOString(),
+        notice: currentNotice,
+        entries
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${sub.csvPrefix}_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function importBackupJSON(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedEntries = Array.isArray(parsed) ? parsed : Array.isArray(parsed.entries) ? parsed.entries : null;
+        if (!importedEntries) {
+          alert("File JSON không hợp lệ (không tìm thấy mảng entries)!");
+          return;
+        }
+        const ok = confirm(`Khôi phục ${importedEntries.length} dòng vào bảng "${getSubject().name}"? (Thao tác này sẽ ghi đè dữ liệu hiện tại của bảng đang chọn)`);
+        if (!ok) return;
+        if (typeof parsed.notice === "string") {
+          currentNotice = parsed.notice;
+          const noticeInput = document.getElementById("notice-input");
+          if (noticeInput) noticeInput.value = currentNotice;
+        }
+        await saveEntries(importedEntries);
+        alert(`Đã khôi phục thành công ${importedEntries.length} dòng!`);
+      } catch (err) {
+        alert("Lỗi đọc file JSON: " + err.message);
+      } finally {
+        event.target.value = "";
       }
     }
 

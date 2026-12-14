@@ -1207,28 +1207,61 @@
 
     try {
       if (provider === "textdb") {
-        // CRITICAL SAFETY: Retry GET & abort POST if server fails so we never wipe leaderboard
+        // CRITICAL SAFETY: Retry GET & abort POST if server fails or returns suspicious empty/shrunk data
         const payload = await fetchTextDbPayloadWithRetry(apiUrl, 2);
-        let currentEntries = payload.entries;
-        if (payload.wasEmpty && meta.entries.length > 0) {
-          currentEntries = meta.entries;
+        const currentEntries = payload.entries;
+        if ((payload.wasEmpty || currentEntries.length === 0) && meta.entries.length >= 2) {
+          throw new Error("Server trả dữ liệu rỗng bất thường — hủy ghi đè để bảo vệ BXH");
         }
         const activeNotice = typeof payload.notice === "string" ? payload.notice : meta.notice;
 
         const mergedOnline = mergeEntriesByIp(currentEntries, entry);
         const nextEntries = mergedOnline.entries.slice(0, 100);
-        const bodyObj = { entries: nextEntries };
-        if (activeNotice) bodyObj.notice = activeNotice;
+        if (nextEntries.length < Math.min(currentEntries.length, 100)) {
+          throw new Error("Phát hiện số lượng BXH giảm bất thường — hủy ghi đè");
+        }
+
+        const buildBody = (list, noticeText) => {
+          const obj = { entries: list };
+          if (noticeText) obj.notice = noticeText;
+          return JSON.stringify(obj);
+        };
 
         const postRes = await fetch(apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify(bodyObj)
+          body: buildBody(nextEntries, activeNotice)
         });
         if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
 
-        setBoardState(meta.key, { entries: nextEntries, source: "online", notice: activeNotice });
-        saveJSON(meta.storageKey, nextEntries);
+        // Post-Write Verify (race-condition guard): ensure our entry wasn't dropped by a simultaneous submit
+        let finalEntries = nextEntries;
+        try {
+          await new Promise((r) => setTimeout(r, 350));
+          const verifyPayload = await fetchTextDbPayloadWithRetry(apiUrl, 1);
+          const hasMine = verifyPayload.entries.some(
+            (e) =>
+              (entry.id && e.id === entry.id) ||
+              (entry.ip && e.ip === entry.ip && Number(e.correct) >= Number(entry.correct))
+          );
+          if (!hasMine && verifyPayload.entries.length > 0) {
+            const reMerged = mergeEntriesByIp(verifyPayload.entries, entry).entries.slice(0, 100);
+            const verifyNotice = typeof verifyPayload.notice === "string" ? verifyPayload.notice : activeNotice;
+            const retryPost = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: buildBody(reMerged, verifyNotice)
+            });
+            if (retryPost.ok) finalEntries = reMerged;
+          } else if (verifyPayload.entries.length >= nextEntries.length) {
+            finalEntries = mergeEntriesByIp(verifyPayload.entries).entries.slice(0, 100);
+          }
+        } catch {
+          // Ignore verify network hiccup; primary POST already succeeded
+        }
+
+        setBoardState(meta.key, { entries: finalEntries, source: "online", notice: activeNotice });
+        saveJSON(meta.storageKey, finalEntries);
         updatePlayerRank(entry, meta.key);
         return { isNewBest: mergedOnline.isNewBest };
       } else {
