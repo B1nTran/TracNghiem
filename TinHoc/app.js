@@ -1126,11 +1126,15 @@
 
       if (provider === "textdb") {
         const entries = await parseTextDbEntries(res);
-        setBoardState(meta.key, { entries: mergeEntriesByIp(entries).entries, source: "online" });
+        const merged = mergeEntriesByIp(entries).entries;
+        setBoardState(meta.key, { entries: merged, source: "online" });
+        if (merged.length > 0) saveJSON(meta.storageKey, merged.slice(0, 100));
       } else {
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.entries)) {
-          setBoardState(meta.key, { entries: mergeEntriesByIp(data.entries).entries, source: "online" });
+          const merged = mergeEntriesByIp(data.entries).entries;
+          setBoardState(meta.key, { entries: merged, source: "online" });
+          if (merged.length > 0) saveJSON(meta.storageKey, merged.slice(0, 100));
         } else {
           throw new Error(data?.error || "Không đọc được dữ liệu BXH");
         }
@@ -1165,14 +1169,24 @@
 
     try {
       if (provider === "textdb") {
+        // CRITICAL SAFETY: Never overwrite online leaderboard if GET fails (e.g. HTTP 500 from textdb.dev)
+        const getRes = await fetch(apiUrl, { method: "GET", cache: "no-store" });
+        if (!getRes.ok) {
+          throw new Error(`GET HTTP ${getRes.status} — hủy ghi đè để bảo vệ BXH`);
+        }
+        const rawText = await getRes.text();
         let currentEntries = [];
-        try {
-          const getRes = await fetch(apiUrl, { method: "GET", cache: "no-store" });
-          if (getRes.ok) {
-            currentEntries = await parseTextDbEntries(getRes);
+        if (rawText && rawText.trim()) {
+          let parsed = JSON.parse(rawText);
+          if (typeof parsed === "string") parsed = JSON.parse(parsed);
+          if (parsed && Array.isArray(parsed.entries)) {
+            currentEntries = parsed.entries;
+          } else {
+            throw new Error("Dữ liệu BXH trả về không hợp lệ — hủy ghi đè");
           }
-        } catch {
-          currentEntries = [];
+        } else if (meta.entries.length > 0) {
+          // Guard against transient empty body when we already know entries exist
+          currentEntries = meta.entries;
         }
 
         const mergedOnline = mergeEntriesByIp(currentEntries, entry);
@@ -1185,6 +1199,7 @@
         if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
 
         setBoardState(meta.key, { entries: nextEntries, source: "online" });
+        saveJSON(meta.storageKey, nextEntries);
         updatePlayerRank(entry, meta.key);
         return { isNewBest: mergedOnline.isNewBest };
       } else {
