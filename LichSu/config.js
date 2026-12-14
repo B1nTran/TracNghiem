@@ -10,7 +10,8 @@ window.QUIZ_CONFIG = {
   INTRO_CTA: "Vào ôn tập Lịch sử 12",
   STORAGE_PREFIX: "lichsu12",
   LEADERBOARD_PROVIDER: "textdb",
-  LEADERBOARD_API_URL: "https://textdb.dev/api/data/lichsu12-hk1-2026-c8f4a21d9e3b7054",
+  LEADERBOARD_API_URL: "https://textdb.dev/api/data/tracnghiem-lichsu12-hk1-v2-4a7d2c9e5f1b8630",
+  LEADERBOARD_NOTICE: "Xin lỗi mình quên backup data của các bạn rồi, xin lỗi vì hạng nhé, cảm ơn!!!",
   SWITCH_LINK: { label: "Tin học 12", href: "../TinHoc/index.html" },
   STUDY_TIPS: [
     "Chiến dịch Việt Bắc 1947 làm phá sản hoàn toàn kế hoạch “đánh nhanh thắng nhanh” của Pháp.",

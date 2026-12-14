@@ -56,8 +56,8 @@
     THEME: "tin12_theme",
     PLAYER: "tin12_player",
     DRAFT: `${STORAGE_PREFIX}_draft_v1`,
-    LOCAL_LB: `${STORAGE_PREFIX}_local_leaderboard_v1`,
-    LOCAL_LB_15M: `${STORAGE_PREFIX}_local_leaderboard_15m_v1`,
+    LOCAL_LB: `${STORAGE_PREFIX}_local_leaderboard_v2`,
+    LOCAL_LB_15M: `${STORAGE_PREFIX}_local_leaderboard_15m_v2`,
     WRONG_BANK: `${STORAGE_PREFIX}_wrong_v1`,
     HISTORY: `${STORAGE_PREFIX}_history_v1`,
     DEVICE_ID: "tin12_device_id_v1"
@@ -137,10 +137,12 @@
     leaderboardLoading: false,
     leaderboardSource: CONFIG.LEADERBOARD_API_URL ? "online" : "local",
     leaderboardError: "",
+    leaderboardNotice: CONFIG.LEADERBOARD_NOTICE || "",
     leaderboard15: [],
     leaderboard15Loading: false,
     leaderboard15Source: CONFIG.LEADERBOARD_15M_API_URL ? "online" : "local",
     leaderboard15Error: "",
+    leaderboard15Notice: CONFIG.LEADERBOARD_NOTICE || "",
     showSubmitLbModal: false,
     showManualLbModal: false,
     submitLbTimer: null,
@@ -1067,6 +1069,36 @@
     return [];
   }
 
+  async function fetchTextDbPayloadWithRetry(apiUrl, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const res = await fetch(apiUrl, { method: "GET", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rawText = await res.text();
+        if (!rawText || !rawText.trim()) {
+          return { entries: [], notice: undefined, wasEmpty: true };
+        }
+        let parsed = JSON.parse(rawText);
+        if (typeof parsed === "string") parsed = JSON.parse(parsed);
+        if (parsed && Array.isArray(parsed.entries)) {
+          return {
+            entries: parsed.entries,
+            notice: typeof parsed.notice === "string" ? parsed.notice : undefined,
+            wasEmpty: false
+          };
+        }
+        throw new Error("Invalid textdb payload");
+      } catch (err) {
+        lastErr = err;
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        }
+      }
+    }
+    throw lastErr || new Error("Failed to read textdb");
+  }
+
   function resolveBoardKey(board) {
     if (board === "15m" || board === "hk1") return board;
     return state.view === "quiz15" || (state.view === "results" && state.returnView === "quiz15")
@@ -1086,6 +1118,7 @@
       loading: is15m ? state.leaderboard15Loading : state.leaderboardLoading,
       source: is15m ? state.leaderboard15Source : state.leaderboardSource,
       error: is15m ? state.leaderboard15Error : state.leaderboardError,
+      notice: is15m ? state.leaderboard15Notice : state.leaderboardNotice,
       title: is15m ? "Bảng Xếp Hạng Ôn 15 Phút" : "Bảng Xếp Hạng Đua Top 1",
       totalQuestions: is15m ? QUIZ_15M_QUESTIONS.length : ALL_QUESTIONS.length
     };
@@ -1097,11 +1130,13 @@
       if ("loading" in patch) state.leaderboard15Loading = patch.loading;
       if ("source" in patch) state.leaderboard15Source = patch.source;
       if ("error" in patch) state.leaderboard15Error = patch.error;
+      if ("notice" in patch) state.leaderboard15Notice = patch.notice;
     } else {
       if ("entries" in patch) state.leaderboard = patch.entries;
       if ("loading" in patch) state.leaderboardLoading = patch.loading;
       if ("source" in patch) state.leaderboardSource = patch.source;
       if ("error" in patch) state.leaderboardError = patch.error;
+      if ("notice" in patch) state.leaderboardNotice = patch.notice;
     }
   }
 
@@ -1121,19 +1156,22 @@
     }
 
     try {
-      const res = await fetch(apiUrl, { method: "GET", cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
       if (provider === "textdb") {
-        const entries = await parseTextDbEntries(res);
-        const merged = mergeEntriesByIp(entries).entries;
-        setBoardState(meta.key, { entries: merged, source: "online" });
+        const payload = await fetchTextDbPayloadWithRetry(apiUrl, 2);
+        const merged = mergeEntriesByIp(payload.entries).entries;
+        const patch = { entries: merged, source: "online" };
+        if (typeof payload.notice === "string") patch.notice = payload.notice;
+        setBoardState(meta.key, patch);
         if (merged.length > 0) saveJSON(meta.storageKey, merged.slice(0, 100));
       } else {
+        const res = await fetch(apiUrl, { method: "GET", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.entries)) {
           const merged = mergeEntriesByIp(data.entries).entries;
-          setBoardState(meta.key, { entries: merged, source: "online" });
+          const patch = { entries: merged, source: "online" };
+          if (typeof data.notice === "string") patch.notice = data.notice;
+          setBoardState(meta.key, patch);
           if (merged.length > 0) saveJSON(meta.storageKey, merged.slice(0, 100));
         } else {
           throw new Error(data?.error || "Không đọc được dữ liệu BXH");
@@ -1169,36 +1207,27 @@
 
     try {
       if (provider === "textdb") {
-        // CRITICAL SAFETY: Never overwrite online leaderboard if GET fails (e.g. HTTP 500 from textdb.dev)
-        const getRes = await fetch(apiUrl, { method: "GET", cache: "no-store" });
-        if (!getRes.ok) {
-          throw new Error(`GET HTTP ${getRes.status} — hủy ghi đè để bảo vệ BXH`);
-        }
-        const rawText = await getRes.text();
-        let currentEntries = [];
-        if (rawText && rawText.trim()) {
-          let parsed = JSON.parse(rawText);
-          if (typeof parsed === "string") parsed = JSON.parse(parsed);
-          if (parsed && Array.isArray(parsed.entries)) {
-            currentEntries = parsed.entries;
-          } else {
-            throw new Error("Dữ liệu BXH trả về không hợp lệ — hủy ghi đè");
-          }
-        } else if (meta.entries.length > 0) {
-          // Guard against transient empty body when we already know entries exist
+        // CRITICAL SAFETY: Retry GET & abort POST if server fails so we never wipe leaderboard
+        const payload = await fetchTextDbPayloadWithRetry(apiUrl, 2);
+        let currentEntries = payload.entries;
+        if (payload.wasEmpty && meta.entries.length > 0) {
           currentEntries = meta.entries;
         }
+        const activeNotice = typeof payload.notice === "string" ? payload.notice : meta.notice;
 
         const mergedOnline = mergeEntriesByIp(currentEntries, entry);
         const nextEntries = mergedOnline.entries.slice(0, 100);
+        const bodyObj = { entries: nextEntries };
+        if (activeNotice) bodyObj.notice = activeNotice;
+
         const postRes = await fetch(apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ entries: nextEntries })
+          body: JSON.stringify(bodyObj)
         });
         if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
 
-        setBoardState(meta.key, { entries: nextEntries, source: "online" });
+        setBoardState(meta.key, { entries: nextEntries, source: "online", notice: activeNotice });
         saveJSON(meta.storageKey, nextEntries);
         updatePlayerRank(entry, meta.key);
         return { isNewBest: mergedOnline.isNewBest };
@@ -1484,6 +1513,21 @@
               </div>
             </div>
           `
+        }
+
+        ${
+          meta.notice
+            ? `
+            <div class="px-4 py-2.5 text-xs bg-amber-500/[0.1] dark:bg-amber-500/[0.12] border-b border-amber-500/25 flex items-start gap-2.5">
+              <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/30">
+                Thông báo
+              </span>
+              <span class="text-slate-800 dark:text-amber-100/95 leading-relaxed font-medium">
+                ${escapeHtml(meta.notice)}
+              </span>
+            </div>
+          `
+            : ""
         }
 
         ${
