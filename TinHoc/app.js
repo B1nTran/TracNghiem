@@ -2655,73 +2655,7 @@
       `;
     }
 
-    // 2. Active quiz Dynamic Island (Compact <-> Expanded)
-    if (state.view === "quiz") {
-      const answeredCount = state.questions.filter(isQuestionAnswered).length;
-      const totalQ = Math.max(1, state.questions.length);
-      const ratio = answeredCount / totalQ;
-
-      if (!state.islandExpanded) {
-        return `
-          <div class="ux-island-wrap">
-            <button
-              id="ux-dynamic-island"
-              type="button"
-              onclick="window.__app.toggleDynamicIsland()"
-              aria-expanded="false"
-              title="Bấm để mở rộng tiến độ làm bài"
-              class="ux-island is-compact flex items-center justify-between gap-3"
-            >
-              <span class="flex items-center gap-2 text-[11px] font-bold text-slate-100">
-                <span class="ux-live-dot" aria-hidden="true"></span>
-                <span id="island-progress-text" class="tabular-nums">${answeredCount}/${state.questions.length} câu</span>
-              </span>
-              <span id="island-timer" class="font-mono text-[11px] font-bold tabular-nums text-indigo-300">
-                ${formatTime(state.elapsedMs)}
-              </span>
-            </button>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="ux-island-wrap">
-          <div id="ux-dynamic-island" class="ux-island is-expanded">
-            <div class="flex items-center justify-between gap-3 mb-2.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="ux-live-dot shrink-0" aria-hidden="true"></span>
-                <span class="text-xs font-extrabold text-white truncate">Đang làm bài</span>
-                <span id="island-progress-text" class="text-[11px] font-semibold text-slate-300 tabular-nums shrink-0">${answeredCount}/${state.questions.length} câu</span>
-              </div>
-              <span id="island-timer" class="font-mono text-xs font-extrabold tabular-nums text-indigo-300 shrink-0">
-                ${formatTime(state.elapsedMs)}
-              </span>
-            </div>
-
-            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mb-3">
-              <div id="island-progress-bar" class="ux-progress-bar h-full w-full origin-left rounded-full transition-transform duration-300 ease-out" style="transform: scaleX(${ratio})"></div>
-            </div>
-
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="window.__app.toggleMobileNav()" class="ux-island-btn">
-                  ${ICONS.list}
-                  <span>Bảng câu</span>
-                </button>
-                <button type="button" onclick="window.__app.submitQuiz()" class="ux-island-btn ux-island-btn-primary">
-                  ${ICONS.check}
-                  <span>Nộp bài</span>
-                </button>
-              </div>
-              <button type="button" onclick="window.__app.toggleDynamicIsland()" class="ux-island-btn" aria-label="Thu gọn">
-                <span>Thu gọn</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
+    // Only show Dynamic Island for the 4-second completion notification after submit
     return "";
   }
 
