@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Lucian UX/UI Prompt Inspired Design System & Micro-Interactions
-   Tokens, Grid-Beam Hero, Spotlight Glow-Border Cards, Liquid Glass Buttons,
-   Day-Night Sky Switch, Spring Option Cards, Luminous Progress & Score Ring
+   Lucian UX/UI Prompt Inspired Design System — Mobile-First Smooth Edition
+   Clean tokens, high-contrast theme-safe buttons, responsive Dynamic Island,
+   auto-optimized for mobile & low-end devices.
    ========================================================================== */
 
 :root {
@@ -14,7 +14,7 @@
   --ux-ink-2: #57535F;
   --ux-ink-3: #8E8A97;
   --ux-line: rgba(22, 21, 27, 0.09);
-  --ux-line-2: rgba(22, 21, 27, 0.17);
+  --ux-line-2: rgba(22, 21, 27, 0.16);
   --ux-accent: #6A57F2;
   --ux-accent-2: #2F8FE0;
   --ux-accent-soft: rgba(106, 87, 242, 0.12);
@@ -22,56 +22,53 @@
   --ux-mint: #119C72;
   --ux-warn: #D6731E;
   --ux-danger: #D93A55;
-  --ux-glass: rgba(255, 255, 255, 0.72);
-  --ux-glass-line: rgba(255, 255, 255, 0.88);
-  --ux-shadow: rgba(40, 30, 80, 0.11);
-  --ux-shadow-strong: rgba(40, 30, 80, 0.24);
-  --ux-grad: linear-gradient(120deg, #7B61FF, #3D8BFF 55%, #1FB89A);
+  --ux-glass: rgba(255, 255, 255, 0.9);
+  --ux-glass-line: rgba(255, 255, 255, 0.9);
+  --ux-shadow: rgba(40, 30, 80, 0.09);
+  --ux-shadow-strong: rgba(40, 30, 80, 0.2);
+  --ux-grad: linear-gradient(120deg, #6A57F2, #3D8BFF 60%, #1FB89A);
   --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
-  --ux-spotlight: rgba(106, 87, 242, 0.12);
-  --ux-border-glow: rgba(106, 87, 242, 0.42);
-  --ux-beam: rgba(106, 87, 242, 0.35);
+  --ux-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --ux-spotlight: rgba(106, 87, 242, 0.1);
+  --ux-border-glow: rgba(106, 87, 242, 0.36);
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --ux-page: #07080D;
-  --ux-surface: #13141C;
-  --ux-surface-2: #1A1B25;
-  --ux-surface-3: #252632;
+  --ux-page: #090A10;
+  --ux-surface: #14151F;
+  --ux-surface-2: #1C1D2A;
+  --ux-surface-3: #262838;
   --ux-ink: #F4F0E8;
-  --ux-ink-2: rgba(244, 240, 232, 0.68);
-  --ux-ink-3: rgba(244, 240, 232, 0.44);
-  --ux-line: rgba(255, 255, 255, 0.08);
+  --ux-ink-2: rgba(244, 240, 232, 0.72);
+  --ux-ink-3: rgba(244, 240, 232, 0.46);
+  --ux-line: rgba(255, 255, 255, 0.09);
   --ux-line-2: rgba(255, 255, 255, 0.16);
-  --ux-accent: #B7A4FF;
-  --ux-accent-2: #7DB4FF;
-  --ux-accent-soft: rgba(183, 164, 255, 0.15);
-  --ux-accent-ink: #0B0C12;
-  --ux-mint: #7EE8C0;
-  --ux-warn: #FFB26B;
-  --ux-danger: #FF7D8C;
-  --ux-glass: rgba(19, 20, 28, 0.72);
-  --ux-glass-line: rgba(255, 255, 255, 0.13);
-  --ux-shadow: rgba(0, 0, 0, 0.48);
-  --ux-shadow-strong: rgba(0, 0, 0, 0.75);
-  --ux-grad: linear-gradient(120deg, #B7A4FF, #7DB4FF 55%, #A5F2D3);
-  --ux-spotlight: rgba(183, 164, 255, 0.14);
-  --ux-border-glow: rgba(183, 164, 255, 0.48);
-  --ux-beam: rgba(183, 164, 255, 0.42);
+  --ux-accent: #818CF8;
+  --ux-accent-2: #60A5FA;
+  --ux-accent-soft: rgba(129, 140, 248, 0.16);
+  --ux-accent-ink: #FFFFFF;
+  --ux-mint: #34D399;
+  --ux-warn: #FBBF24;
+  --ux-danger: #FB7185;
+  --ux-glass: rgba(20, 21, 31, 0.9);
+  --ux-glass-line: rgba(255, 255, 255, 0.1);
+  --ux-shadow: rgba(0, 0, 0, 0.42);
+  --ux-shadow-strong: rgba(0, 0, 0, 0.68);
+  --ux-grad: linear-gradient(120deg, #818CF8, #60A5FA 60%, #34D399);
+  --ux-spotlight: rgba(129, 140, 248, 0.12);
+  --ux-border-glow: rgba(129, 140, 248, 0.42);
 }
 
-/* Smooth base & selection */
 ::selection {
   background: var(--ux-accent-soft);
   color: var(--ux-accent);
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -79,9 +76,6 @@
 ::-webkit-scrollbar-thumb {
   background: var(--ux-line-2);
   border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--ux-ink-3);
 }
 
 body.ux-body {
@@ -92,60 +86,7 @@ body.ux-body {
 }
 
 /* --------------------------------------------------------------------------
-   226 | Grid-Beam Hero Background (GPU-composited)
-   -------------------------------------------------------------------------- */
-.ux-beams {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-  contain: strict;
-}
-
-.ux-beam-h,
-.ux-beam-v {
-  position: absolute;
-  opacity: 0;
-  will-change: transform, opacity;
-}
-
-.ux-beam-h {
-  height: 1px;
-  width: 240px;
-  background: linear-gradient(90deg, transparent, var(--ux-beam), transparent);
-  animation: uxBeamH 9s var(--ux-ease) infinite;
-}
-
-.ux-beam-h.b1 { top: 144px; left: -240px; animation-delay: 0s; }
-.ux-beam-h.b2 { top: 384px; left: -240px; animation-delay: 4.2s; animation-duration: 11s; }
-
-.ux-beam-v {
-  width: 1px;
-  height: 220px;
-  background: linear-gradient(180deg, transparent, var(--ux-beam), transparent);
-  animation: uxBeamV 10s var(--ux-ease) infinite;
-}
-
-.ux-beam-v.b3 { left: 24%; top: -220px; animation-delay: 1.8s; }
-.ux-beam-v.b4 { right: 22%; top: -220px; animation-delay: 6.1s; animation-duration: 12s; }
-
-@keyframes uxBeamH {
-  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
-  12%  { opacity: 0.9; }
-  80%  { opacity: 0.65; }
-  100% { transform: translate3d(calc(100vw + 280px), 0, 0); opacity: 0; }
-}
-
-@keyframes uxBeamV {
-  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
-  12%  { opacity: 0.85; }
-  80%  { opacity: 0.55; }
-  100% { transform: translate3d(0, calc(100vh + 260px), 0); opacity: 0; }
-}
-
-/* --------------------------------------------------------------------------
-   050 + 228 | Spotlight & Cursor-Lit Glow-Border Cards
+   Subtle Desktop-Only Spotlight Cards (Zero overhead on touch/mobile)
    -------------------------------------------------------------------------- */
 .ux-glow-card {
   position: relative;
@@ -153,47 +94,33 @@ body.ux-body {
   --mx: 50%;
   --my: 50%;
   --ux-glow-opacity: 0;
-  transition:
-    transform 0.34s var(--ux-ease),
-    border-color 0.25s ease,
-    box-shadow 0.34s var(--ux-ease),
-    background-color 0.25s ease;
+  transition: transform 0.22s var(--ux-ease), border-color 0.2s ease, box-shadow 0.22s var(--ux-ease);
 }
 
-.ux-glow-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-  opacity: var(--ux-glow-opacity);
-  background: radial-gradient(
-    360px circle at var(--mx) var(--my),
-    var(--card-spotlight, var(--ux-spotlight)),
-    transparent 65%
-  );
-  transition: opacity 0.35s var(--ux-ease);
-}
+@media (hover: hover) and (pointer: fine) {
+  .ux-glow-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    opacity: var(--ux-glow-opacity);
+    background: radial-gradient(
+      320px circle at var(--mx) var(--my),
+      var(--card-spotlight, var(--ux-spotlight)),
+      transparent 65%
+    );
+    transition: opacity 0.25s var(--ux-ease);
+  }
 
-.ux-glow-card::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  z-index: 1;
-  opacity: var(--ux-glow-opacity);
-  background: radial-gradient(
-    260px circle at var(--mx) var(--my),
-    var(--card-border-glow, var(--ux-border-glow)),
-    transparent 68%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  transition: opacity 0.35s var(--ux-ease);
+  .ux-glow-card:hover {
+    --ux-glow-opacity: 1;
+  }
+
+  .ux-tilt:hover {
+    transform: translate3d(0, -3px, 0);
+  }
 }
 
 .ux-glow-card > * {
@@ -201,35 +128,15 @@ body.ux-body {
   z-index: 2;
 }
 
-.ux-glow-card:hover {
-  --ux-glow-opacity: 1;
-}
-
-.ux-tilt {
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-/* Upgraded Frosted Glass Panels */
+/* Clean Surface Panel (Light blur only on desktop, crisp solid on mobile) */
 .ux-glass {
   background: var(--ux-glass);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
   border: 1px solid var(--ux-line);
-  box-shadow:
-    0 12px 36px -16px var(--ux-shadow),
-    inset 0 1px 0 var(--ux-glass-line);
-}
-
-.dark .ux-glass,
-[data-theme="dark"] .ux-glass {
-  box-shadow:
-    0 18px 46px -18px var(--ux-shadow-strong),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 26px -14px var(--ux-shadow);
 }
 
 /* --------------------------------------------------------------------------
-   001 | Liquid Glass Primary & Pill Buttons
+   Primary Gradient CTA Button (Theme-safe, zero white-flash)
    -------------------------------------------------------------------------- */
 .ux-liquid-btn {
   position: relative;
@@ -238,85 +145,207 @@ body.ux-body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 20px;
   border-radius: 9999px;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: #ffffff;
-  background: linear-gradient(135deg, #6A57F2 0%, #4F46E5 50%, #2F8FE0 100%);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow:
-    0 10px 28px -8px rgba(106, 87, 242, 0.52),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 6px rgba(15, 23, 42, 0.22);
-  transition:
-    transform 0.26s var(--ux-spring),
-    box-shadow 0.28s var(--ux-ease),
-    filter 0.2s ease;
-}
-
-.ux-liquid-btn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.36) 50%, transparent 78%);
-  transform: translateX(-130%);
-  transition: transform 0.65s var(--ux-ease);
-  pointer-events: none;
+  line-height: 1.2;
+  color: #FFFFFF !important;
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 55%, #2563EB 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 8px 22px -8px rgba(79, 70, 229, 0.5);
+  transition: transform 0.18s var(--ux-ease), box-shadow 0.2s ease, filter 0.18s ease;
 }
 
 .ux-liquid-btn:hover {
-  transform: translate3d(0, -2px, 0);
-  box-shadow:
-    0 16px 36px -8px rgba(106, 87, 242, 0.62),
-    0 0 28px -6px rgba(47, 143, 224, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.6);
-}
-
-.ux-liquid-btn:hover::before {
-  transform: translateX(130%);
+  transform: translate3d(0, -1px, 0);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px -8px rgba(79, 70, 229, 0.58);
 }
 
 .ux-liquid-btn:active {
-  transform: scale(0.965);
+  transform: scale(0.98);
 }
 
 /* --------------------------------------------------------------------------
-   021 | Day-Night Sky Switch (Sun-Moon Morph Toggle)
+   Theme-Safe Solid Buttons (Fixes white-out bug on Dark <-> Light toggle)
+   -------------------------------------------------------------------------- */
+.btn {
+  min-height: 36px;
+  white-space: nowrap;
+  line-height: 1.1;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.btn.w-9.h-9 {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 !important;
+}
+
+.btn-primary {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #18181B !important;
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.35) !important;
+}
+.btn-primary:hover {
+  background: #27272A !important;
+}
+.dark .btn-primary {
+  background: #6366F1 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(165, 180, 252, 0.4) !important;
+  box-shadow: 0 4px 16px -6px rgba(99, 102, 241, 0.55) !important;
+}
+.dark .btn-primary:hover {
+  background: #4F46E5 !important;
+}
+
+.btn-glass {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.07) !important;
+}
+.btn-glass:hover {
+  background: #F8FAFC !important;
+  border-color: rgba(15, 23, 42, 0.25) !important;
+}
+.dark .btn-glass {
+  background: #1C1E2B !important;
+  color: #F4F0E8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.45) !important;
+}
+.dark .btn-glass:hover {
+  background: #252839 !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.btn-soft {
+  background: #EEF2FF !important;
+  color: #4338CA !important;
+  border: 1px solid rgba(99, 102, 241, 0.28) !important;
+  box-shadow: none !important;
+}
+.btn-soft:hover {
+  background: #E0E7FF !important;
+}
+.dark .btn-soft {
+  background: #202344 !important;
+  color: #C7D2FE !important;
+  border: 1px solid rgba(129, 140, 248, 0.35) !important;
+}
+.dark .btn-soft:hover {
+  background: #2A2E58 !important;
+}
+
+.btn-amber {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+  border: 1px solid rgba(217, 119, 6, 0.32) !important;
+  box-shadow: none !important;
+}
+.btn-amber:hover {
+  background: #FDE68A !important;
+}
+.dark .btn-amber {
+  background: #2B2112 !important;
+  color: #FDE68A !important;
+  border: 1px solid rgba(251, 191, 36, 0.38) !important;
+}
+.dark .btn-amber:hover {
+  background: #3A2C16 !important;
+}
+
+.btn-danger {
+  background: #FFE4E6 !important;
+  color: #BE123C !important;
+  border: 1px solid rgba(225, 29, 72, 0.3) !important;
+  box-shadow: none !important;
+}
+.btn-danger:hover {
+  background: #FECDD3 !important;
+}
+.dark .btn-danger {
+  background: #321622 !important;
+  color: #FDA4AF !important;
+  border: 1px solid rgba(251, 113, 133, 0.42) !important;
+}
+.dark .btn-danger:hover {
+  background: #421C2D !important;
+}
+
+.seg-control {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: #E7E5E0 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+.dark .seg-control {
+  background: #1A1C28 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.seg-btn-active {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+}
+.dark .seg-btn-active {
+  background: #2A2D40 !important;
+  color: #FFFFFF !important;
+}
+
+/* Uniform True/False choice buttons */
+button[data-tf-stmt] {
+  min-width: 72px;
+  min-height: 34px;
+  padding: 0 14px !important;
+}
+
+/* Uniform Results action buttons */
+.ux-results-actions .btn {
+  min-height: 42px;
+  padding: 0 16px;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .ux-results-actions .btn {
+    width: auto;
+    min-width: 128px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Day-Night Sky Switch (Smooth, Lightweight)
    -------------------------------------------------------------------------- */
 .ux-sky-toggle {
   position: relative;
-  width: 56px;
+  width: 54px;
   height: 30px;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: linear-gradient(135deg, #60A5FA 0%, #93C5FD 55%, #DBEAFE 100%);
-  box-shadow:
-    inset 0 2px 5px rgba(15, 23, 42, 0.12),
-    0 2px 10px -3px rgba(59, 130, 246, 0.25);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: linear-gradient(135deg, #60A5FA 0%, #93C5FD 60%, #DBEAFE 100%);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
   overflow: hidden;
-  transition:
-    background 0.42s var(--ux-ease),
-    border-color 0.32s ease,
-    box-shadow 0.32s ease,
-    transform 0.2s var(--ux-spring);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .ux-sky-toggle:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 
 .dark .ux-sky-toggle,
 [data-theme="dark"] .ux-sky-toggle {
-  background: linear-gradient(135deg, #0F1021 0%, #1E1B4B 60%, #312E81 100%);
-  border-color: rgba(183, 164, 255, 0.32);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.55),
-    0 0 18px -4px rgba(183, 164, 255, 0.35);
+  background: linear-gradient(135deg, #111328 0%, #1E1B4B 60%, #312E81 100%);
+  border-color: rgba(165, 180, 252, 0.32);
 }
 
 .ux-sky-thumb {
@@ -326,23 +355,16 @@ body.ux-body {
   height: 22px;
   border-radius: 9999px;
   background: linear-gradient(145deg, #FEF08A, #F59E0B);
-  box-shadow:
-    0 2px 6px rgba(245, 158, 11, 0.55),
-    inset 0 1px 1px rgba(255, 255, 255, 0.8);
-  transform: translateX(0) rotate(0deg);
-  transition:
-    transform 0.45s var(--ux-spring),
-    background 0.35s ease,
-    box-shadow 0.35s ease;
+  box-shadow: 0 1px 4px rgba(245, 158, 11, 0.45);
+  transform: translateX(0);
+  transition: transform 0.28s var(--ux-spring), background 0.25s ease;
 }
 
 .dark .ux-sky-thumb,
 [data-theme="dark"] .ux-sky-thumb {
-  transform: translateX(26px) rotate(-25deg);
-  background: linear-gradient(145deg, #F8FAFC, #CBD5E1);
-  box-shadow:
-    0 0 10px rgba(226, 232, 240, 0.55),
-    inset -4px -2px 0 0 #94A3B8;
+  transform: translateX(24px);
+  background: #E2E8F0;
+  box-shadow: inset -4px -2px 0 0 #94A3B8;
 }
 
 .ux-sky-stars,
@@ -350,12 +372,11 @@ body.ux-body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.4s var(--ux-ease);
+  transition: opacity 0.25s ease;
 }
 
 .ux-sky-clouds {
-  opacity: 0.95;
-  transform: translateY(0);
+  opacity: 0.9;
 }
 .ux-sky-clouds::before,
 .ux-sky-clouds::after {
@@ -364,18 +385,16 @@ body.ux-body {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
 }
-.ux-sky-clouds::before { width: 12px; height: 5px; right: 8px; bottom: 6px; }
-.ux-sky-clouds::after  { width: 7px; height: 7px; right: 11px; bottom: 8px; }
+.ux-sky-clouds::before { width: 11px; height: 4px; right: 8px; bottom: 6px; }
+.ux-sky-clouds::after  { width: 6px; height: 6px; right: 11px; bottom: 8px; }
 
 .dark .ux-sky-clouds,
 [data-theme="dark"] .ux-sky-clouds {
   opacity: 0;
-  transform: translateY(8px);
 }
 
 .ux-sky-stars {
   opacity: 0;
-  transform: translateY(-6px);
 }
 .ux-sky-stars::before,
 .ux-sky-stars::after {
@@ -383,7 +402,7 @@ body.ux-body {
   position: absolute;
   border-radius: 999px;
   background: #FDE68A;
-  box-shadow: 7px 6px 0 0 rgba(255, 255, 255, 0.85), 13px -2px 0 -0.5px rgba(183, 164, 255, 0.9);
+  box-shadow: 7px 6px 0 0 rgba(255, 255, 255, 0.85);
 }
 .ux-sky-stars::before { width: 2.5px; height: 2.5px; left: 9px; top: 8px; }
 .ux-sky-stars::after  { width: 2px; height: 2px; left: 16px; bottom: 7px; box-shadow: none; background: #fff; }
@@ -391,27 +410,72 @@ body.ux-body {
 .dark .ux-sky-stars,
 [data-theme="dark"] .ux-sky-stars {
   opacity: 1;
-  transform: translateY(0);
 }
 
 /* --------------------------------------------------------------------------
-   015 | Spring Quiz Option Cards
+   Compact Lite Mode Button (Theme-safe solid colors)
+   -------------------------------------------------------------------------- */
+.ux-lite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #FFFFFF;
+  color: #475569;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.dark .ux-lite-btn,
+[data-theme="dark"] .ux-lite-btn {
+  background: #1C1E2B;
+  color: #CBD5E1;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.ux-lite-btn:active {
+  transform: scale(0.95);
+}
+
+.ux-lite-btn[aria-pressed="true"] {
+  background: #D1FAE5 !important;
+  border-color: #10B981 !important;
+  color: #065F46 !important;
+}
+
+.dark .ux-lite-btn[aria-pressed="true"],
+[data-theme="dark"] .ux-lite-btn[aria-pressed="true"] {
+  background: #0F2E26 !important;
+  border-color: #34D399 !important;
+  color: #6EE7B7 !important;
+}
+
+@media (max-width: 1023px) {
+  .ux-lite-btn {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Clean Quiz Option Cards
    -------------------------------------------------------------------------- */
 .ux-opt-card {
   position: relative;
-  transition:
-    transform 0.24s var(--ux-spring),
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    box-shadow 0.24s var(--ux-ease);
-}
-
-.ux-opt-card:hover {
-  transform: translate3d(2px, 0, 0);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .ux-opt-card:active {
-  transform: scale(0.985);
+  transform: scale(0.99);
 }
 
 .ux-opt-badge {
@@ -424,44 +488,17 @@ body.ux-body {
   font-size: 0.75rem;
   font-weight: 800;
   flex-shrink: 0;
-  transition:
-    transform 0.28s var(--ux-spring),
-    background-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.ux-opt-card[data-selected="true"] .ux-opt-badge,
-.ux-opt-card.selected .ux-opt-badge {
-  transform: scale(1.08);
-  box-shadow: 0 4px 12px -2px rgba(106, 87, 242, 0.45);
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 /* --------------------------------------------------------------------------
-   058 | Luminous Progress Bar
+   Progress Bar & Score Ring
    -------------------------------------------------------------------------- */
 .ux-progress-bar {
   position: relative;
   background: var(--ux-grad);
-  box-shadow: 0 0 14px -2px rgba(106, 87, 242, 0.55);
 }
 
-.ux-progress-bar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-  animation: uxShimmer 2.4s linear infinite;
-}
-
-@keyframes uxShimmer {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-/* --------------------------------------------------------------------------
-   081 / 099 | Animated SVG Score Ring
-   -------------------------------------------------------------------------- */
 .ux-score-ring-wrap {
   position: relative;
   width: 96px;
@@ -489,7 +526,7 @@ body.ux-body {
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 251.33;
-  animation: uxRingDraw 1.05s var(--ux-ease) both;
+  animation: uxRingDraw 0.75s var(--ux-ease) both;
 }
 
 @keyframes uxRingDraw {
@@ -507,9 +544,6 @@ body.ux-body {
   line-height: 1.05;
 }
 
-/* --------------------------------------------------------------------------
-   Gradient Typography Utility
-   -------------------------------------------------------------------------- */
 .ux-text-grad {
   background: var(--ux-grad);
   -webkit-background-clip: text;
@@ -517,7 +551,6 @@ body.ux-body {
   color: transparent;
 }
 
-/* Live pulsing dot */
 .ux-live-dot {
   position: relative;
   display: inline-block;
@@ -526,40 +559,9 @@ body.ux-body {
   border-radius: 999px;
   background: #10B981;
 }
-.ux-live-dot::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 999px;
-  border: 1.5px solid #10B981;
-  animation: uxPulseRing 2s ease-out infinite;
-}
-
-@keyframes uxPulseRing {
-  0%   { transform: scale(0.75); opacity: 0.9; }
-  100% { transform: scale(1.9); opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ux-beam-h,
-  .ux-beam-v,
-  .ux-progress-bar::after,
-  .ux-score-ring-fill,
-  .ux-live-dot::after {
-    animation: none !important;
-  }
-  .ux-glow-card,
-  .ux-liquid-btn,
-  .ux-sky-toggle,
-  .ux-sky-thumb,
-  .ux-opt-card {
-    transition: none !important;
-  }
-}
-
 
 /* --------------------------------------------------------------------------
-   Dynamic Island Component (Compact <-> Expanded Spring Morph + 4s Auto-Hide)
+   Dynamic Island Component (Lightweight, Responsive, 4s Auto-Hide)
    -------------------------------------------------------------------------- */
 .ux-island-wrap {
   position: fixed;
@@ -571,69 +573,51 @@ body.ux-body {
   display: flex;
   justify-content: center;
   width: calc(100% - 24px);
-  max-width: 380px;
+  max-width: 370px;
 }
 
 .ux-island {
   pointer-events: auto;
-  background: rgba(10, 11, 16, 0.94);
+  background: #0F111A;
   color: #F4F0E8;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  box-shadow:
-    0 18px 46px -14px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.65);
   overflow: hidden;
-  will-change: transform, width, border-radius, opacity;
   transition:
-    width 0.48s var(--ux-spring),
-    max-width 0.48s var(--ux-spring),
-    border-radius 0.44s var(--ux-spring),
-    padding 0.42s var(--ux-spring),
-    box-shadow 0.35s var(--ux-ease),
-    opacity 0.28s var(--ux-ease),
-    transform 0.36s var(--ux-spring);
+    border-radius 0.28s var(--ux-ease),
+    padding 0.25s var(--ux-ease),
+    opacity 0.22s ease,
+    transform 0.25s var(--ux-ease);
 }
 
 .ux-island.is-compact {
   width: auto;
-  min-width: 196px;
+  min-width: 184px;
   border-radius: 9999px;
   padding: 6px 14px;
   cursor: pointer;
 }
 
-.ux-island.is-compact:hover {
-  transform: scale(1.03);
-  border-color: rgba(183, 164, 255, 0.35);
-}
-
-.ux-island.is-compact:active {
-  transform: scale(0.97);
-}
-
 .ux-island.is-expanded {
   width: 100%;
-  border-radius: 26px;
-  padding: 14px 16px 13px;
+  border-radius: 24px;
+  padding: 13px 15px 12px;
 }
 
 .ux-island.is-leaving {
   opacity: 0;
-  transform: translate3d(0, -14px, 0) scale(0.92);
+  transform: translate3d(0, -10px, 0) scale(0.95);
   pointer-events: none;
 }
 
 .ux-island-enter {
-  animation: uxIslandPop 0.46s var(--ux-spring) both;
+  animation: uxIslandPop 0.28s var(--ux-ease) both;
 }
 
 @keyframes uxIslandPop {
   from {
     opacity: 0;
-    transform: translate3d(0, -16px, 0) scale(0.86);
+    transform: translate3d(0, -10px, 0) scale(0.94);
   }
   to {
     opacity: 1;
@@ -645,16 +629,16 @@ body.ux-body {
   height: 3px;
   width: 100%;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
-  margin-top: 10px;
+  margin-top: 9px;
 }
 
 .ux-island-countdown-bar {
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  background: linear-gradient(90deg, #34D399, #60A5FA, #A78BFA);
+  background: linear-gradient(90deg, #34D399, #60A5FA);
   animation: uxIslandShrink 4s linear forwards;
 }
 
@@ -673,56 +657,30 @@ body.ux-body {
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
   color: #F4F0E8;
-  transition: transform 0.2s var(--ux-spring), background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.ux-island-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.ux-island-btn:active {
-  transform: scale(0.95);
 }
 
 .ux-island-btn-primary {
-  background: linear-gradient(135deg, #7B61FF, #3D8BFF);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  background: #6366F1;
+  border-color: rgba(165, 180, 252, 0.35);
+  color: #FFFFFF;
 }
 
-.ux-island-btn-primary:hover {
-  filter: brightness(1.08);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ux-island,
-  .ux-island-enter,
-  .ux-island-countdown-bar {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-
-/* --------------------------------------------------------------------------
-   Responsive Dynamic Island Scaling (Mobile & Small Screens)
-   -------------------------------------------------------------------------- */
 @media (max-width: 639px) {
   .ux-island-wrap {
     top: 8px;
     width: calc(100% - 16px);
-    max-width: 340px;
+    max-width: 336px;
   }
   .ux-island.is-compact {
-    min-width: 148px;
+    min-width: 146px;
     padding: 5px 11px;
     font-size: 10.5px;
   }
   .ux-island.is-expanded {
-    border-radius: 22px;
+    border-radius: 20px;
     padding: 11px 12px 10px;
   }
   .ux-island-btn {
@@ -733,7 +691,7 @@ body.ux-body {
 
 @media (max-width: 380px) {
   .ux-island-wrap {
-    max-width: 310px;
+    max-width: 304px;
   }
   .ux-island.is-compact {
     min-width: 132px;
@@ -742,45 +700,82 @@ body.ux-body {
 }
 
 /* --------------------------------------------------------------------------
-   Compact Lite Mode Button (Tối ưu điện thoại yếu)
+   Global Mobile Performance Optimization (Auto-lightweight on phones <=768px)
+   Eliminates backdrop-filter GPU stutter, floating orbs & blur animations
    -------------------------------------------------------------------------- */
-.ux-lite-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 9px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 0;
-  border: 1px solid var(--ux-line-2);
-  background: var(--ux-glass);
-  color: var(--ux-ink-2);
-  transition: transform 0.18s var(--ux-spring), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+.bg-orb {
+  animation: none !important;
+  will-change: auto !important;
 }
 
-.ux-lite-btn:active {
-  transform: scale(0.94);
+.glide-in,
+.modal-panel-in,
+.toast-in {
+  filter: none !important;
 }
 
-.ux-lite-btn[aria-pressed="true"] {
-  background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(16, 185, 129, 0.5);
-  color: #059669;
+@media (max-width: 768px), (pointer: coarse) {
+  #ambient-bg,
+  .ux-beams,
+  .dd-ambient {
+    display: none !important;
+  }
+
+  .glass-panel,
+  .glass-header,
+  .glass-card-light,
+  .champion-card,
+  .ux-glass,
+  .topbar,
+  .card,
+  .chapter-card,
+  .action-btn,
+  .modal-sheet {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .glass-panel,
+  .glass-card-light,
+  .ux-glass {
+    background: #FFFFFF !important;
+    box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  .dark .glass-panel,
+  .dark .glass-card-light,
+  .dark .ux-glass {
+    background: #14151F !important;
+    box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  .glass-header {
+    background: rgba(244, 242, 238, 0.96) !important;
+  }
+
+  .dark .glass-header {
+    background: rgba(9, 10, 16, 0.96) !important;
+  }
+
+  .champion-card {
+    background: #FFFBEB !important;
+  }
+  .dark .champion-card {
+    background: #1B1813 !important;
+  }
+
+  .glide-in,
+  .crown-float,
+  .btn-sheen::after {
+    animation: none !important;
+  }
 }
 
-.dark .ux-lite-btn[aria-pressed="true"],
-[data-theme="dark"] .ux-lite-btn[aria-pressed="true"] {
-  background: rgba(16, 185, 129, 0.2);
-  border-color: rgba(52, 211, 153, 0.55);
-  color: #6EE7B7;
-}
-
-/* Lite Mode: disable blur, ambient orbs, beams, glow & heavy animations */
+/* --------------------------------------------------------------------------
+   Manual Lite Mode (Ultra-fast mode for weak devices on any screen size)
+   -------------------------------------------------------------------------- */
 html.lite-mode #ambient-bg,
+html.lite-mode #arch-grid,
 html.lite-mode .ux-beams,
 html.lite-mode .dd-ambient {
   display: none !important;
@@ -791,9 +786,6 @@ html.lite-mode .glass-header,
 html.lite-mode .glass-card-light,
 html.lite-mode .champion-card,
 html.lite-mode .ux-glass,
-html.lite-mode .ux-island,
-html.lite-mode .btn-glass,
-html.lite-mode .seg-control,
 html.lite-mode .topbar,
 html.lite-mode .card,
 html.lite-mode .modal-sheet {
@@ -805,23 +797,20 @@ html.lite-mode .glass-panel,
 html.lite-mode .glass-card-light,
 html.lite-mode .ux-glass {
   background: #FFFFFF !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
 }
 
 html.lite-mode.dark .glass-panel,
 html.lite-mode.dark .glass-card-light,
 html.lite-mode.dark .ux-glass,
 html.lite-mode[data-theme="dark"] .card {
-  background: #13141C !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4) !important;
+  background: #14151F !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
 }
 
 html.lite-mode .ux-glow-card::before,
 html.lite-mode .ux-glow-card::after,
-html.lite-mode .ux-progress-bar::after,
-html.lite-mode .ux-live-dot::after,
-html.lite-mode .btn-sheen::after,
-html.lite-mode .ux-liquid-btn::before {
+html.lite-mode .btn-sheen::after {
   display: none !important;
 }
 
@@ -829,77 +818,18 @@ html.lite-mode *,
 html.lite-mode *::before,
 html.lite-mode *::after {
   animation-duration: 0.001ms !important;
-  transition-duration: 0.08s !important;
+  transition-duration: 0.05s !important;
 }
 
-
-/* --------------------------------------------------------------------------
-   Unified Button Scale (Consistent Heights, Proportions & Alignment)
-   -------------------------------------------------------------------------- */
-.btn {
-  min-height: 36px;
-  white-space: nowrap;
-  line-height: 1.1;
-}
-
-.btn.w-9.h-9 {
-  min-height: 36px;
-  min-width: 36px;
-  padding: 0 !important;
-}
-
-.ux-liquid-btn {
-  min-height: 48px;
-  padding: 0 20px;
-  line-height: 1.2;
-}
-
-.ux-lite-btn {
-  height: 36px;
-  min-width: 36px;
-  padding: 0 11px;
-  white-space: nowrap;
-}
-
-@media (max-width: 1023px) {
-  .ux-lite-btn {
-    width: 36px;
-    padding: 0;
+@media (prefers-reduced-motion: reduce) {
+  .ux-score-ring-fill,
+  .ux-island-enter,
+  .ux-island-countdown-bar,
+  .glide-in,
+  .crown-float {
+    animation: none !important;
   }
-}
-
-.ux-sky-toggle {
-  width: 54px;
-  height: 30px;
-}
-
-.ux-sky-thumb {
-  width: 22px;
-  height: 22px;
-}
-
-.dark .ux-sky-thumb,
-[data-theme="dark"] .ux-sky-thumb {
-  transform: translateX(24px) rotate(-25deg);
-}
-
-/* Uniform True/False choice buttons */
-button[data-tf-stmt] {
-  min-width: 72px;
-  min-height: 34px;
-  padding: 0 14px !important;
-}
-
-/* Uniform Results action buttons */
-.ux-results-actions .btn {
-  min-height: 42px;
-  padding: 0 16px;
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .ux-results-actions .btn {
-    width: auto;
-    min-width: 128px;
+  * {
+    transition-duration: 0.05s !important;
   }
 }

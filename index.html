@@ -25,7 +25,7 @@
       document.documentElement.classList.toggle('dark', saved === 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./assets/ux-enhance.css?v=20261214j" />
+  <link rel="stylesheet" href="./assets/ux-enhance.css?v=20261214k" />
   <style>
     :root {
       --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
@@ -110,10 +110,10 @@
       box-shadow: 0 18px 48px -18px var(--ux-shadow-strong), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     @keyframes glideIn {
-      from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); filter: blur(6px); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
-    .glide-in { animation: glideIn 0.52s var(--ease-glide) both; }
+    .glide-in { animation: glideIn 0.28s var(--ease-glide) both; }
     .glide-d1 { animation-delay: 70ms; }
     .glide-d2 { animation-delay: 140ms; }
     .glide-d3 { animation-delay: 210ms; }
@@ -393,7 +393,7 @@
     </p>
   </footer>
 
-  <script src="./assets/ux-enhance.js?v=20261214j"></script>
+  <script src="./assets/ux-enhance.js?v=20261214k"></script>
   <script>
     (function () {
       const btn = document.getElementById('theme-toggle');

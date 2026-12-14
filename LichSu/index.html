@@ -9,7 +9,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
-  <link rel="stylesheet" href="../assets/ux-enhance.css?v=20261214j" />
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -164,17 +163,15 @@
     @keyframes glideIn {
       from {
         opacity: 0;
-        transform: translate3d(0, 14px, 0) scale(0.99);
-        filter: blur(6px);
+        transform: translate3d(0, 10px, 0);
       }
       to {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-        filter: blur(0);
+        transform: translate3d(0, 0, 0);
       }
     }
     .glide-in {
-      animation: glideIn 0.42s var(--ease-glide) both;
+      animation: glideIn 0.26s var(--ease-glide) both;
     }
     .glide-d1 { animation-delay: 55ms; }
     .glide-d2 { animation-delay: 110ms; }
@@ -520,6 +517,7 @@
       font-variant-numeric: tabular-nums;
     }
   </style>
+  <link rel="stylesheet" href="../assets/ux-enhance.css?v=20261214k" />
 </head>
 <body class="ux-body min-h-screen bg-[#F4F2EE] text-slate-900 dark:bg-[#07080D] dark:text-slate-100 transition-colors duration-300 antialiased">
   <div id="arch-grid" aria-hidden="true"></div>
@@ -535,8 +533,8 @@
   <!-- Scripts -->
   <script src="./config.js"></script>
   <script src="./data.js"></script>
-  <script src="../TinHoc/app.js?v=20261214j"></script>
+  <script src="../TinHoc/app.js?v=20261214k"></script>
   <script src="../TinHoc/intro.js?v=20261212b"></script>
-  <script src="../assets/ux-enhance.js?v=20261214j"></script>
+  <script src="../assets/ux-enhance.js?v=20261214k"></script>
 </body>
 </html>
