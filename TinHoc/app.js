@@ -149,6 +149,7 @@
     mobileNavOpen: false,
     setupModalOpen: false,
     historyModalOpen: false,
+    racePickerOpen: false,
     honorEntry: null,
     tipIndex: Math.floor(Math.random() * STUDY_TIPS.length),
     toast: null,
@@ -422,7 +423,10 @@
   }
 
   function getModeDisplayLabel(mode, activeLessonId, count) {
-    if (mode === "full") return `Đua Top 1 (${count} câu)`;
+    if (mode === "full") {
+      const lesson = activeLessonId ? LESSONS.find((l) => l.id === activeLessonId) : null;
+      return lesson ? `Đua Top 1 • ${lesson.name} (${count} câu)` : `Đua Top 1 (${count} câu)`;
+    }
     if (mode === "quiz15") return `Ôn 15 phút (${count} câu)`;
     if (mode === "quiz15_mcq") return "Ôn 15 phút • Phần I";
     if (mode === "quiz15_tf") return "Ôn 15 phút • Phần II";
@@ -593,8 +597,14 @@
       }
       state.editingProfile = false;
       persistPlayer(state.player);
+      if (mode === "full" && CONFIG.RACE_SELECT_LESSON && !lessonId && LESSONS.length > 0) {
+        state.racePickerOpen = true;
+        renderModal();
+        return;
+      }
     }
 
+    state.racePickerOpen = false;
     state.mode = mode;
     state.activeLessonId = lessonId;
     if (mode.startsWith("quiz15")) {
@@ -618,7 +628,7 @@
       state.questions = QUIZ_15M_QUESTIONS.filter((q) => q.type === "mcq");
     } else if (mode === "quiz15_tf") {
       state.questions = QUIZ_15M_QUESTIONS.filter((q) => q.type === "tf");
-    } else if (mode === "lesson" && lessonId) {
+    } else if ((mode === "lesson" || (mode === "full" && CONFIG.RACE_SELECT_LESSON)) && lessonId) {
       state.questions = ALL_QUESTIONS.filter((q) => q.lessonId === lessonId);
     } else {
       state.questions = [...ALL_QUESTIONS];
@@ -1840,7 +1850,7 @@
                 class="ux-liquid-btn ux-magnetic w-full h-12 text-sm sm:text-base"
               >
                 ${ICONS.trophy}
-                <span>Bắt đầu Đua Top 1 (Toàn bộ ${ALL_QUESTIONS.length} câu)</span>
+                <span>${escapeHtml(CONFIG.RACE_BUTTON_LABEL || `Bắt đầu Đua Top 1 (Toàn bộ ${ALL_QUESTIONS.length} câu)`)}</span>
               </button>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -1993,9 +2003,14 @@
   function renderQuiz() {
     const answeredCount = state.questions.filter(isQuestionAnswered).length;
     const ratio = answeredCount / Math.max(1, state.questions.length);
+    const activeRaceLesson = state.mode === "full" && state.activeLessonId
+      ? LESSONS.find((l) => l.id === state.activeLessonId)
+      : null;
     const modeTitle =
       state.mode === "full"
-        ? `Đua Top 1 • Toàn bộ ${ALL_QUESTIONS.length} câu`
+        ? activeRaceLesson
+          ? `Đua Top 1 • ${activeRaceLesson.name} (${state.questions.length} câu)`
+          : `Đua Top 1 • Toàn bộ ${ALL_QUESTIONS.length} câu`
         : state.mode === "quiz15"
         ? `Ôn 15 phút • Toàn bộ ${QUIZ_15M_QUESTIONS.length} câu`
         : state.mode === "quiz15_mcq"
@@ -2832,10 +2847,71 @@
     `;
   }
 
+  function renderRacePickerModal() {
+    if (!state.racePickerOpen) return "";
+    const title = CONFIG.RACE_MODAL_TITLE || "Chọn Mã đề Đua Top 1";
+    const desc = CONFIG.RACE_MODAL_DESC || "Chọn mã đề bạn muốn thi Đua Top 1:";
+    return `
+      <div class="modal-backdrop-in fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="window.__app.closeRacePicker()">
+        <div class="modal-panel-in w-full max-w-lg rounded-3xl glass-panel p-5 sm:p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                ${ICONS.trophy}
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(title)}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(desc)}</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.__app.closeRacePicker()" class="btn btn-glass px-3 py-1.5 text-xs shrink-0">Đóng</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${LESSONS.map((l, idx) => {
+              const count = ALL_QUESTIONS.filter((q) => q.lessonId === l.id).length;
+              const acc = LESSON_ACCENTS[idx % LESSON_ACCENTS.length];
+              return `
+                <button
+                  type="button"
+                  onclick="window.__app.startQuiz('full', '${l.id}')"
+                  class="ux-glow-card btn-glide hover-lift active:scale-[0.98] group text-left p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/[0.08] ${acc.ring}"
+                >
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider ${acc.text}">
+                      <span class="w-2 h-2 rounded-full ${acc.dot}"></span>
+                      ${escapeHtml(l.name)}
+                    </span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                      ${count} câu
+                    </span>
+                  </div>
+                  <div class="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">${escapeHtml(l.title || "")}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-200/70 dark:border-white/10">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Hoặc thử vận may với 1 mã đề ngẫu nhiên:</span>
+            <button
+              type="button"
+              onclick="window.__app.startRandomRaceLesson()"
+              class="btn btn-primary px-3.5 py-1.5 text-xs shrink-0"
+            >
+              ${ICONS.sparkles}
+              <span>Chọn ngẫu nhiên</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderModal() {
     const modalRoot = document.getElementById("modal-root");
     if (!modalRoot) return;
-    modalRoot.innerHTML = renderDynamicIsland() + renderLeaderboardModal() + renderSetupModal() + renderMobileNavModal() + renderHonorModal() + renderHistoryModal();
+    modalRoot.innerHTML = renderDynamicIsland() + renderLeaderboardModal() + renderSetupModal() + renderMobileNavModal() + renderHonorModal() + renderHistoryModal() + renderRacePickerModal();
   }
 
   function renderQuiz15Home() {
@@ -3020,6 +3096,15 @@
     openHistoryModal: (open) => {
       state.historyModalOpen = open;
       renderModal();
+    },
+    closeRacePicker: () => {
+      state.racePickerOpen = false;
+      renderModal();
+    },
+    startRandomRaceLesson: () => {
+      if (LESSONS.length === 0) return;
+      const pick = LESSONS[Math.floor(Math.random() * LESSONS.length)];
+      startQuiz("full", pick.id);
     },
     openHistoryAttempt,
     clearHistoryList,
