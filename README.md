@@ -8,6 +8,7 @@ Trang web trắc nghiệm ôn tập cuối học kỳ 1 khối 12, hỗ trợ l�
 - **Lịch Sử 12 (60 câu trắc nghiệm):** https://b1ntran.github.io/TracNghiem/LichSu/
 - **Tin Học 12 (70 câu HK1 + 43 câu ôn 15 phút):** https://b1ntran.github.io/TracNghiem/TinHoc/
 - **GDQP&AN 12 (4 mã đề 101–104 • 160 câu trắc nghiệm):** https://b1ntran.github.io/TracNghiem/GDQP/
+- **Công Nghệ 12 (Chủ đề 4 • 40 câu trắc nghiệm + 10 câu Đúng/Sai):** https://b1ntran.github.io/TracNghiem/CongNghe/
 
 ## Tính năng chính
 - **Lưu tên đăng nhập & giao diện Sáng/Tối:** Dùng chung trên cùng trình duyệt khi chuyển qua lại giữa các môn.
