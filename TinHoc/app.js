@@ -314,10 +314,36 @@
     return questions.reduce((sum, q) => sum + getQuestionPoints(q), 0);
   }
 
+  function normalizeShortAnswer(val) {
+    return String(val == null ? "" : val)
+      .trim()
+      .replace(/\s+/g, "")
+      .replace(/,/g, ".")
+      .toLowerCase();
+  }
+
+  function isShortAnswerCorrect(userAns, q) {
+    const normUser = normalizeShortAnswer(userAns);
+    if (!normUser) return false;
+    const accepted = Array.isArray(q.acceptAnswers) && q.acceptAnswers.length > 0
+      ? q.acceptAnswers
+      : [q.answer];
+    return accepted.some((ans) => {
+      const normAns = normalizeShortAnswer(ans);
+      if (normUser === normAns) return true;
+      const numUser = Number(normUser);
+      const numAns = Number(normAns);
+      return Number.isFinite(numUser) && Number.isFinite(numAns) && Math.abs(numUser - numAns) < 1e-9;
+    });
+  }
+
   function isQuestionAnswered(q) {
     const ans = state.answers[q.id];
     if (q.type === "mcq") {
       return typeof ans === "string" && ans.length > 0;
+    }
+    if (q.type === "short") {
+      return typeof ans === "string" && ans.trim().length > 0;
     }
     if (q.type === "tf") {
       return ans && q.statements.every((s) => typeof ans[s.key] === "boolean");
@@ -328,6 +354,7 @@
   function isQuestionPartiallyAnswered(q) {
     const ans = state.answers[q.id];
     if (q.type === "mcq") return typeof ans === "string" && ans.length > 0;
+    if (q.type === "short") return typeof ans === "string" && ans.trim().length > 0;
     if (q.type === "tf") {
       return ans && q.statements.some((s) => typeof ans[s.key] === "boolean");
     }
@@ -342,6 +369,16 @@
         total: 1,
         isFullCorrect: correct === 1,
         isUnanswered: !userAns
+      };
+    }
+    if (q.type === "short") {
+      const hasAns = typeof userAns === "string" && userAns.trim().length > 0;
+      const correct = hasAns && isShortAnswerCorrect(userAns, q) ? 1 : 0;
+      return {
+        correct,
+        total: 1,
+        isFullCorrect: correct === 1,
+        isUnanswered: !hasAns
       };
     }
     let correct = 0;
@@ -701,6 +738,12 @@
         }
       });
     }
+    updateQuizProgressUI(questionId);
+  }
+
+  function setShortAnswer(questionId, value) {
+    state.answers[questionId] = String(value == null ? "" : value);
+    saveDraft();
     updateQuizProgressUI(questionId);
   }
 
@@ -1956,6 +1999,11 @@
                   const qs = ALL_QUESTIONS.filter((q) => q.lessonId === l.id);
                   const mcqCount = qs.filter((q) => q.type === "mcq").length;
                   const tfCount = qs.filter((q) => q.type === "tf").length;
+                  const shortCount = qs.filter((q) => q.type === "short").length;
+                  const countParts = [];
+                  if (mcqCount > 0) countParts.push(`${mcqCount} TN`);
+                  if (tfCount > 0) countParts.push(`${tfCount} Đ/S`);
+                  if (shortCount > 0) countParts.push(`${shortCount} TLN`);
                   const acc = LESSON_ACCENTS[idx % LESSON_ACCENTS.length];
                   return `
                     <button
@@ -1968,7 +2016,7 @@
                           ${escapeHtml(l.name)}
                         </span>
                         <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-                          ${mcqCount} TN${tfCount > 0 ? ` + ${tfCount} Đ/S` : ""}
+                          ${countParts.join(" + ")}
                         </span>
                       </div>
                       <div class="flex items-center justify-between gap-2">
@@ -2060,7 +2108,7 @@
                         </span>
                       </div>
                       <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                        ${q.type === "tf" ? "Đúng / Sai (4 ý)" : "Trắc nghiệm"}
+                        ${q.type === "tf" ? "Đúng / Sai (4 ý)" : q.type === "short" ? "Trả lời ngắn" : "Trắc nghiệm"}
                       </span>
                     </div>
 
@@ -2103,6 +2151,23 @@
                               `;
                             })
                             .join("")}
+                        </div>
+                      `
+                        : q.type === "short"
+                        ? `
+                        <div class="space-y-2">
+                          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                            Nhập đáp án số (dùng dấu phẩy hoặc chấm đều được, ví dụ: 0,636):
+                          </label>
+                          <input
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            placeholder="Nhập kết quả..."
+                            value="${escapeHtml(typeof userAns === "string" ? userAns : "")}"
+                            oninput="window.__app.setShortAnswer('${q.id}', this.value)"
+                            class="w-full sm:w-64 px-4 py-2.5 rounded-xl border border-slate-300/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/75 text-sm font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                          />
                         </div>
                       `
                         : `
@@ -2449,6 +2514,27 @@
                                   `;
                                 })
                                 .join("")}
+                            </div>
+                          `
+                            : q.type === "short"
+                            ? `
+                            <div class="p-3.5 rounded-xl border ${
+                              ev.isFullCorrect
+                                ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30"
+                                : "border-rose-300 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30"
+                            } flex flex-wrap items-center justify-between gap-3 text-sm">
+                              <div class="flex items-center gap-2">
+                                <span class="text-slate-600 dark:text-slate-400">Bạn nhập:</span>
+                                <span class="font-mono font-bold px-2.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                                  ${escapeHtml(typeof userAns === "string" && userAns.trim() ? userAns.trim() : "Trống")}
+                                </span>
+                              </div>
+                              <div class="flex items-center gap-2">
+                                <span class="text-slate-600 dark:text-slate-400">Đáp án đúng:</span>
+                                <span class="font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-600 text-white">
+                                  ${escapeHtml(String(q.answer))}
+                                </span>
+                              </div>
                             </div>
                           `
                             : `
@@ -3067,6 +3153,7 @@
       render();
     },
     setMcqAnswer,
+    setShortAnswer,
     setTfAnswer,
     refreshQuestionCard: () => {},
     submitQuiz,
