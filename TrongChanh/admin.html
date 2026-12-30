@@ -496,8 +496,10 @@
       const idx = Number(document.getElementById("edit-idx").value);
       const name = document.getElementById("modal-name").value.trim();
       if (!name) return alert("Vui lòng nhập tên!");
+      const isDanh = /(^|[\s._\-()\[\]])danh($|[\s._\-()\[\]])/i.test(name.normalize("NFC"));
       const obj = {
         name,
+        isVipDanh: isDanh || Boolean(idx >= 0 && entries[idx] && entries[idx].isVipDanh),
         totalEarned: Math.max(0, Number(document.getElementById("modal-coins").value) || 0),
         harvested: Math.max(0, Number(document.getElementById("modal-lemons").value) || 0),
         quizSolved: Math.max(0, Number(document.getElementById("modal-quiz").value) || 0),

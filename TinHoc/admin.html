@@ -956,6 +956,7 @@
         return;
       }
 
+      const isDanh = /(^|[\s._\-()\[\]])danh($|[\s._\-()\[\]])/i.test(name.normalize("NFC"));
       let updated = [...entries];
       if (id) {
         const idx = updated.findIndex(e => e.id === id);
@@ -964,6 +965,7 @@
             ...updated[idx],
             name,
             className,
+            isVipDanh: isDanh || Boolean(updated[idx].isVipDanh),
             ip: ipInput || updated[idx].ip || "",
             correct,
             score10,
@@ -977,6 +979,7 @@
           ip: ipInput || `manual-${Date.now().toString(36)}`,
           name,
           className,
+          isVipDanh: isDanh,
           correct,
           total: maxTotal,
           score10,

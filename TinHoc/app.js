@@ -51,6 +51,156 @@
     { dot: "bg-cyan-500", text: "text-cyan-600 dark:text-cyan-400", ring: "hover:border-cyan-400/60 dark:hover:border-cyan-400/50" }
   ];
 
+  const ADMIN_PIN_SALT = "b1n-adm-v2-salt-7e91d4a8c3";
+  const ADMIN_PIN_ITERATIONS = 150000;
+  const ADMIN_PIN_HASH_HEX = "a8f4d591110aa35a6580b0cd052861e19c4f8de189edb657e98c3f5612d136fb";
+  const DANH_VERIFIED_TOKEN = "danh_v1_" + ADMIN_PIN_HASH_HEX.slice(0, 16);
+
+  function isProtectedDanhName(name) {
+    const clean = String(name || "").normalize("NFC").trim();
+    if (!clean) return false;
+    return /(^|[\s._\-()\[\]])danh($|[\s._\-()\[\]])/i.test(clean);
+  }
+
+  function isDanhVerified() {
+    try {
+      if (localStorage.getItem("tin12_danh_verified_v1") === DANH_VERIFIED_TOKEN) return true;
+      if (sessionStorage.getItem("admin_authenticated") === "true") return true;
+    } catch {}
+    return false;
+  }
+
+  function markDanhVerified() {
+    try {
+      localStorage.setItem("tin12_danh_verified_v1", DANH_VERIFIED_TOKEN);
+      sessionStorage.setItem("admin_authenticated", "true");
+    } catch {}
+  }
+
+  async function deriveAdminPinHex(pin) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt: enc.encode(ADMIN_PIN_SALT), iterations: ADMIN_PIN_ITERATIONS, hash: "SHA-256" },
+      keyMaterial,
+      256
+    );
+    return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function timingSafeStrEqual(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  function ensureVipDanhStyles() {
+    if (document.getElementById("vip-danh-styles")) return;
+    const style = document.createElement("style");
+    style.id = "vip-danh-styles";
+    style.textContent = `
+      @keyframes vipRainbowShift {
+        0% { background-position: 0% 50%; }
+        100% { background-position: 220% 50%; }
+      }
+      @keyframes vipCrownGlow {
+        0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85)); }
+        50% { transform: translateY(-2px) rotate(4deg) scale(1.1); filter: drop-shadow(0 0 10px rgba(251, 191, 36, 1)) drop-shadow(0 0 14px rgba(236, 72, 153, 0.55)); }
+      }
+      @keyframes vipSparkleTwinkle {
+        0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
+        50% { opacity: 1; transform: scale(1.2) rotate(20deg); }
+      }
+      .vip-danh-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        position: relative;
+        vertical-align: middle;
+        max-width: 100%;
+      }
+      .vip-danh-crown {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #facc15;
+        animation: vipCrownGlow 2.4s ease-in-out infinite;
+        flex-shrink: 0;
+      }
+      .vip-danh-crown svg {
+        width: 1em;
+        height: 1em;
+        min-width: 14px;
+        min-height: 14px;
+        fill: rgba(250, 204, 21, 0.35);
+      }
+      .vip-danh-text {
+        font-weight: 800;
+        background: linear-gradient(
+          90deg,
+          #ff2a5f 0%,
+          #ff8a00 15%,
+          #facc15 30%,
+          #10b981 46%,
+          #06b6d4 62%,
+          #6366f1 78%,
+          #e879f9 90%,
+          #ff2a5f 100%
+        );
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent !important;
+        -webkit-text-fill-color: transparent;
+        animation: vipRainbowShift 2.8s linear infinite;
+        filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.32));
+        letter-spacing: -0.01em;
+      }
+      .vip-danh-sparkle {
+        display: inline-block;
+        font-size: 0.72em;
+        line-height: 1;
+        color: #fde047;
+        text-shadow: 0 0 8px rgba(250, 204, 21, 0.95), 0 0 12px rgba(236, 72, 153, 0.75);
+        animation: vipSparkleTwinkle 1.5s ease-in-out infinite;
+        flex-shrink: 0;
+        user-select: none;
+      }
+      .vip-danh-sparkle-2 {
+        animation-delay: 0.75s;
+        color: #67e8f9;
+        text-shadow: 0 0 8px rgba(34, 211, 238, 0.95);
+      }
+      .vip-danh-row {
+        background: linear-gradient(90deg, rgba(255, 42, 95, 0.06), rgba(250, 204, 21, 0.06), rgba(16, 185, 129, 0.06), rgba(99, 102, 241, 0.07), rgba(232, 121, 249, 0.06)) !important;
+      }
+      .vip-danh-row:hover {
+        background: linear-gradient(90deg, rgba(255, 42, 95, 0.11), rgba(250, 204, 21, 0.1), rgba(16, 185, 129, 0.1), rgba(99, 102, 241, 0.12), rgba(232, 121, 249, 0.11)) !important;
+      }
+      .lite-mode .vip-danh-crown,
+      .lite-mode .vip-danh-sparkle {
+        animation: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .vip-danh-text, .vip-danh-crown, .vip-danh-sparkle {
+          animation: none !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function isVipDanhEntry(entry) {
+    return Boolean(entry && entry.isVipDanh === true);
+  }
+
+  function renderDisplayName(name, isVip, compact = false) {
+    const safe = escapeHtml(name || "");
+    if (!isVip) return safe;
+    return `<span class="vip-danh-wrap" title="Admin VIP đã xác thực"><span class="vip-danh-crown" aria-hidden="true">${ICONS.crown}</span><span class="vip-danh-text truncate">${safe}</span>${compact ? "" : `<span class="vip-danh-sparkle" aria-hidden="true">✦</span><span class="vip-danh-sparkle vip-danh-sparkle-2" aria-hidden="true">✧</span>`}</span>`;
+  }
+
   const STORAGE_PREFIX = CONFIG.STORAGE_PREFIX || "tin12";
   const STORAGE_KEYS = {
     THEME: "tin12_theme",
@@ -150,6 +300,7 @@
     setupModalOpen: false,
     historyModalOpen: false,
     racePickerOpen: false,
+    danhAuthModal: null, // { targetName, onSuccess, error, loading }
     honorEntry: null,
     tipIndex: Math.floor(Math.random() * STUDY_TIPS.length),
     toast: null,
@@ -261,7 +412,100 @@
     const classInput = document.getElementById("player-class");
     if (nameInput) state.player.name = nameInput.value.trim();
     if (classInput) state.player.className = classInput.value.trim();
-    persistPlayer(state.player);
+    if (!isProtectedDanhName(state.player.name) || isDanhVerified()) {
+      persistPlayer(state.player);
+    }
+  }
+
+  function openDanhAuthModal(targetName, onSuccess) {
+    state.danhAuthModal = {
+      targetName: String(targetName || "Danh").trim(),
+      onSuccess: typeof onSuccess === "function" ? onSuccess : null,
+      error: "",
+      loading: false
+    };
+    renderModal();
+    setTimeout(() => {
+      const inp = document.getElementById("danh-auth-pin-input");
+      if (inp) inp.focus();
+    }, 60);
+  }
+
+  function closeDanhAuthModal() {
+    state.danhAuthModal = null;
+    renderModal();
+  }
+
+  async function upgradeExistingDanhEntryOnBoard(boardKey) {
+    const meta = getBoardMeta(boardKey);
+    if (!meta.apiUrl || (CONFIG.LEADERBOARD_PROVIDER || "apps-script") !== "textdb") return;
+    try {
+      const ip = await resolveClientIp();
+      const payload = await fetchTextDbPayloadWithRetry(meta.apiUrl, 1);
+      const list = Array.isArray(payload.entries) ? payload.entries : [];
+      let changed = false;
+      const next = list.map((e) => {
+        if (e && isProtectedDanhName(e.name) && ((ip && e.ip === ip) || String(e.name || "").trim().toLowerCase() === String(state.player.name || "").trim().toLowerCase()) && !e.isVipDanh) {
+          changed = true;
+          return { ...e, isVipDanh: true };
+        }
+        return e;
+      });
+      if (!changed) return;
+      const bodyObj = { entries: next };
+      if (typeof payload.notice === "string" && payload.notice) bodyObj.notice = payload.notice;
+      const postRes = await fetch(meta.apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(bodyObj)
+      });
+      if (postRes.ok) {
+        setBoardState(meta.key, { entries: mergeEntriesByIp(next).entries });
+        saveJSON(meta.storageKey, mergeEntriesByIp(next).entries.slice(0, 100));
+        render();
+      }
+    } catch {}
+  }
+
+  async function submitDanhAuth() {
+    if (!state.danhAuthModal || state.danhAuthModal.loading) return;
+    const inp = document.getElementById("danh-auth-pin-input");
+    const pin = (inp ? inp.value : "").trim();
+    if (!pin) {
+      state.danhAuthModal.error = "Vui lòng nhập mật khẩu Admin!";
+      renderModal();
+      return;
+    }
+    state.danhAuthModal.loading = true;
+    state.danhAuthModal.error = "";
+    renderModal();
+    try {
+      const hex = await deriveAdminPinHex(pin);
+      if (timingSafeStrEqual(hex, ADMIN_PIN_HASH_HEX)) {
+        markDanhVerified();
+        const cb = state.danhAuthModal.onSuccess;
+        state.danhAuthModal = null;
+        renderModal();
+        fireConfetti(true);
+        showToast("👑 Xác thực thành công! Hiệu ứng 7 màu lấp lánh đã kích hoạt.", "success");
+        upgradeExistingDanhEntryOnBoard("hk1");
+        if (QUIZ_15M_QUESTIONS.length > 0) upgradeExistingDanhEntryOnBoard("15m");
+        if (cb) cb();
+        else render();
+      } else {
+        state.danhAuthModal.loading = false;
+        state.danhAuthModal.error = "Sai mật khẩu! Chỉ Admin mới được dùng tên Danh.";
+        renderModal();
+        setTimeout(() => {
+          const el = document.getElementById("danh-auth-pin-input");
+          if (el) { el.focus(); el.select(); }
+        }, 40);
+      }
+    } catch {
+      state.danhAuthModal.loading = false;
+      state.danhAuthModal.error = "Trình duyệt cần HTTPS hoặc localhost để xác thực mật khẩu.";
+      renderModal();
+    }
   }
 
   function saveLoginProfile() {
@@ -270,6 +514,14 @@
       showToast("Vui lòng nhập Họ và tên để lưu đăng nhập!", "error");
       const nameInput = document.getElementById("player-name");
       if (nameInput) nameInput.focus();
+      return;
+    }
+    if (isProtectedDanhName(state.player.name) && !isDanhVerified()) {
+      openDanhAuthModal(state.player.name, () => {
+        persistPlayer(state.player);
+        state.editingProfile = false;
+        render();
+      });
       return;
     }
     persistPlayer(state.player);
@@ -632,6 +884,14 @@
         if (nameInput) nameInput.focus();
         return;
       }
+      if (isProtectedDanhName(state.player.name) && !isDanhVerified()) {
+        openDanhAuthModal(state.player.name, () => {
+          persistPlayer(state.player);
+          state.editingProfile = false;
+          startQuiz(mode, lessonId, customQuestions);
+        });
+        return;
+      }
       state.editingProfile = false;
       persistPlayer(state.player);
       if (mode === "full" && CONFIG.RACE_SELECT_LESSON && !lessonId && LESSONS.length > 0) {
@@ -897,6 +1157,7 @@
     if (state.mode === "full" || state.mode === "quiz15") {
       const targetBoard = state.mode === "quiz15" ? "15m" : "hk1";
       const clientIp = await resolveClientIp();
+      const isVerifiedDanh = isProtectedDanhName(state.player.name) && isDanhVerified();
       const submitRes = await submitToLeaderboard({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         ip: clientIp,
@@ -904,6 +1165,7 @@
         device: detectDeviceInfo(),
         name: state.player.name,
         className: state.player.className,
+        isVipDanh: isVerifiedDanh,
         score10,
         correct: totalCorrect,
         total: totalPoints,
@@ -1076,6 +1338,7 @@
             ...existing,
             ...incomingEntry,
             id: existing.id || incomingEntry.id,
+            isVipDanh: Boolean(incomingEntry.isVipDanh),
             attempts: nextAttempts,
             createdAt: existing.createdAt || incomingEntry.createdAt,
             updatedAt: new Date().toISOString()
@@ -1086,6 +1349,7 @@
             ...existing,
             name: incomingEntry.name || existing.name,
             className: incomingEntry.className || existing.className,
+            isVipDanh: Boolean(incomingEntry.isVipDanh || (isProtectedDanhName(incomingEntry.name || existing.name) && existing.isVipDanh)),
             ip: incomingEntry.ip || existing.ip,
             device: incomingEntry.device || existing.device,
             deviceId: incomingEntry.deviceId || existing.deviceId,
@@ -1466,9 +1730,9 @@
             ${
               hasName && !isQuiz
                 ? `
-                <button onclick="window.__app.startEditProfile()" title="Bấm để đổi tên đăng nhập" class="btn btn-glass hidden xl:inline-flex px-3 text-xs max-w-[180px]">
+                <button onclick="window.__app.startEditProfile()" title="Bấm để đổi tên đăng nhập" class="btn btn-glass hidden xl:inline-flex px-3 text-xs max-w-[200px]">
                   <span class="text-slate-500 dark:text-slate-400 shrink-0">${ICONS.user}</span>
-                  <span class="truncate">${escapeHtml(state.player.name)}</span>
+                  <span class="truncate">${renderDisplayName(state.player.name, isProtectedDanhName(state.player.name) && isDanhVerified(), true)}</span>
                 </button>
               `
                 : ""
@@ -1646,6 +1910,7 @@
                     .map((e, i) => {
                       const rank = i + 1;
                       const isTop3 = rank <= 3;
+                      const isVip = isVipDanhEntry(e);
                       const rankBadge =
                         rank === 1
                           ? `<span class="rank-1-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-extrabold">${ICONS.crown}<span>1</span></span>`
@@ -1657,6 +1922,8 @@
                       const rowHighlight =
                         rank === 1
                           ? "bg-amber-500/[0.08] hover:bg-amber-500/[0.14] cursor-pointer"
+                          : isVip
+                          ? `vip-danh-row${isTop3 ? " cursor-pointer" : ""}`
                           : isTop3
                           ? "bg-slate-500/[0.04] hover:bg-white/[0.06] cursor-pointer"
                           : "hover:bg-slate-900/[0.02] dark:hover:bg-white/[0.03]";
@@ -1666,7 +1933,7 @@
                           <td class="px-2.5 sm:px-4 py-2.5 sm:py-3">${rankBadge}</td>
                           <td class="px-2.5 sm:px-4 py-2.5 sm:py-3">
                             <div class="flex items-center gap-2 flex-wrap">
-                              <span class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(e.name)}</span>
+                              <span class="font-semibold text-slate-900 dark:text-slate-100">${renderDisplayName(e.name, isVip)}</span>
                               ${rank === 1 ? `<span class="hidden sm:inline-flex whitespace-nowrap text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">Vinh danh</span>` : ""}
                             </div>
                             ${e.className ? `<div class="text-xs text-slate-500 dark:text-slate-400">Lớp ${escapeHtml(e.className)}</div>` : ""}
@@ -1689,23 +1956,30 @@
 
   function renderProfileBlock() {
     if (state.player.name && !state.editingProfile) {
+      const isDanh = isProtectedDanhName(state.player.name);
+      const isVerified = isDanh && isDanhVerified();
       return `
-        <div class="p-3.5 rounded-2xl border border-indigo-500/20 dark:border-white/10 bg-indigo-500/[0.06] dark:bg-white/[0.04] flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-indigo-600 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center font-bold text-sm shrink-0">
-              ${escapeHtml(state.player.name.charAt(0).toUpperCase())}
+        <div class="p-3.5 rounded-2xl border ${isVerified ? "border-amber-400/35 vip-danh-row" : "border-indigo-500/20 dark:border-white/10 bg-indigo-500/[0.06] dark:bg-white/[0.04]"} flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full ${isVerified ? "bg-gradient-to-br from-amber-400 via-pink-500 to-indigo-500 text-white shadow-md shadow-amber-500/25" : "bg-indigo-600 dark:bg-white text-white dark:text-zinc-950"} flex items-center justify-center font-bold text-sm shrink-0">
+              ${isVerified ? ICONS.crown : escapeHtml(state.player.name.charAt(0).toUpperCase())}
             </div>
-            <div>
-              <div class="text-xs text-indigo-600 dark:text-indigo-300 font-medium">Đã lưu • Dùng chung Tin Học, Lịch Sử &amp; 15p</div>
-              <div class="text-sm font-bold text-slate-900 dark:text-slate-100">
-                ${escapeHtml(state.player.name)}
+            <div class="min-w-0">
+              <div class="text-xs ${isVerified ? "text-amber-600 dark:text-amber-300" : "text-indigo-600 dark:text-indigo-300"} font-medium">
+                ${isVerified ? "Đã xác thực Admin VIP • Hiệu ứng 7 màu BXH" : isDanh ? "Tên Danh cần xác thực mật khẩu Admin" : "Đã lưu • Dùng chung tất cả môn &amp; Nông Trại"}
+              </div>
+              <div class="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 flex-wrap">
+                ${renderDisplayName(state.player.name, isVerified)}
                 ${state.player.className ? `<span class="text-xs font-normal text-slate-500 dark:text-slate-400">• Lớp ${escapeHtml(state.player.className)}</span>` : ""}
               </div>
             </div>
           </div>
-          <button type="button" onclick="window.__app.startEditProfile()" class="btn btn-glass px-3.5 py-1.5 text-xs">
-            Đổi tên
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+            ${isDanh && !isVerified ? `<button type="button" onclick="window.__app.openDanhAuthModal()" class="btn btn-amber px-3 py-1.5 text-xs">🔒 Xác thực</button>` : ""}
+            <button type="button" onclick="window.__app.startEditProfile()" class="btn btn-glass px-3.5 py-1.5 text-xs">
+              Đổi tên
+            </button>
+          </div>
         </div>
       `;
     }
@@ -1766,7 +2040,7 @@
               ${top1.className ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300">Lớp ${escapeHtml(top1.className)}</span>` : ""}
             </div>
             <div class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors">
-              ${escapeHtml(top1.name)}
+              ${renderDisplayName(top1.name, isVipDanhEntry(top1))}
             </div>
             <div class="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
               Kỷ lục: <strong class="text-slate-900 dark:text-white">${Number(top1.score10).toFixed(2)}/10</strong> (${top1.correct}/${top1.total} ý) • <span class="font-mono">${formatTimeCompact(top1.timeMs)}</span>
@@ -1781,7 +2055,7 @@
               <button onclick="window.__app.openHonorModal(${idx + 1})" class="btn btn-glass px-3 py-1.5 text-xs">
                 <span class="${idx === 0 ? "text-slate-400" : "text-amber-500"}">${ICONS.medal}</span>
                 <span class="font-bold">#${idx + 2}</span>
-                <span class="max-w-[90px] truncate">${escapeHtml(r.name)}</span>
+                <span class="max-w-[110px] truncate">${renderDisplayName(r.name, isVipDanhEntry(r), true)}</span>
               </button>
             `
             )
@@ -2736,7 +3010,7 @@
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wider uppercase ${badgeClass}">
               ${title}
             </div>
-            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white pt-1">${escapeHtml(entry.name)}</h3>
+            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white pt-1">${renderDisplayName(entry.name, isVipDanhEntry(entry))}</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">
               ${entry.className ? `Lớp ${escapeHtml(entry.className)}` : "Học sinh tự do"}${entry.attempts > 1 ? ` • ${entry.attempts} lượt thi` : ""}
             </p>
@@ -2994,10 +3268,49 @@
     `;
   }
 
+  function renderDanhAuthModal() {
+    if (!state.danhAuthModal) return "";
+    const m = state.danhAuthModal;
+    return `
+      <div class="modal-backdrop-in fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4" onclick="window.__app.closeDanhAuthModal()">
+        <div class="modal-panel-in w-full max-w-md glass-panel rounded-3xl p-6 sm:p-7 text-center space-y-5 shadow-2xl border border-amber-400/30" onclick="event.stopPropagation()">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400/25 via-pink-500/20 to-indigo-500/25 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto shadow-lg">
+            <span class="vip-danh-crown text-2xl">${ICONS.crown}</span>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Xác Thực Tên "${escapeHtml(m.targetName)}"</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Tên <strong>Danh</strong> được bảo vệ bằng mật khẩu Admin. Xác thực thành công sẽ mở hiệu ứng <span class="vip-danh-text font-extrabold">7 màu lấp lánh</span> &amp; vương miện trên BXH!
+            </p>
+          </div>
+          <div class="space-y-2.5 text-left">
+            <input
+              id="danh-auth-pin-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Nhập mật khẩu Admin..."
+              style="-webkit-text-security: disc;"
+              onkeydown="if(event.key==='Enter') window.__app.submitDanhAuth()"
+              class="w-full h-11 px-4 rounded-full bg-slate-100 dark:bg-black/50 border border-slate-300 dark:border-white/15 text-sm text-center text-slate-900 dark:text-white focus:outline-none focus:border-amber-400"
+            />
+            ${m.error ? `<div class="text-xs font-semibold text-rose-500 dark:text-rose-400 text-center">${escapeHtml(m.error)}</div>` : ""}
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="window.__app.closeDanhAuthModal()" class="btn btn-glass px-4 py-2 text-xs">Hủy / Đổi tên khác</button>
+            <button type="button" onclick="window.__app.submitDanhAuth()" ${m.loading ? "disabled" : ""} class="btn btn-primary px-5 py-2 text-xs">
+              ${m.loading ? "Đang kiểm tra..." : "Mở Khóa 👑"}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderModal() {
     const modalRoot = document.getElementById("modal-root");
     if (!modalRoot) return;
-    modalRoot.innerHTML = renderDynamicIsland() + renderLeaderboardModal() + renderSetupModal() + renderMobileNavModal() + renderHonorModal() + renderHistoryModal() + renderRacePickerModal();
+    modalRoot.innerHTML = renderDynamicIsland() + renderLeaderboardModal() + renderSetupModal() + renderMobileNavModal() + renderHonorModal() + renderHistoryModal() + renderRacePickerModal() + renderDanhAuthModal();
   }
 
   function renderQuiz15Home() {
@@ -3197,6 +3510,13 @@
     clearHistoryList,
     openHonorModal,
     closeHonorModal,
+    openDanhAuthModal: () => openDanhAuthModal(state.player.name || "Danh", () => {
+      persistPlayer(state.player);
+      state.editingProfile = false;
+      render();
+    }),
+    closeDanhAuthModal,
+    submitDanhAuth,
     dismissAdminNotice,
     toggleDynamicIsland,
     dismissCompletedIsland,
@@ -3266,6 +3586,7 @@
     if (document.visibilityState === "visible") syncPlayerAcrossSubjects();
   });
 
+  ensureVipDanhStyles();
   applyTheme();
   render();
   fetchLeaderboard("hk1");

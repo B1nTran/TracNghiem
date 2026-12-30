@@ -119,7 +119,37 @@
     .glide-d3 { animation-delay: 210ms; }
     .glide-d4 { animation-delay: 280ms; }
     @media (prefers-reduced-motion: reduce) {
-      .bg-orb, .glide-in { animation: none !important; }
+      .bg-orb, .glide-in, .vip-danh-text, .vip-danh-crown, .vip-danh-sparkle { animation: none !important; }
+    }
+    @keyframes vipRainbowShift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+    @keyframes vipCrownGlow {
+      0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85)); }
+      50% { transform: translateY(-1.5px) rotate(4deg) scale(1.08); filter: drop-shadow(0 0 9px rgba(251, 191, 36, 1)); }
+    }
+    @keyframes vipSparkleTwinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    .vip-danh-crown {
+      display: inline-flex; align-items: center; color: #facc15;
+      animation: vipCrownGlow 2.4s ease-in-out infinite; flex-shrink: 0;
+    }
+    .vip-danh-text {
+      font-weight: 800;
+      background: linear-gradient(90deg, #ff2a5f 0%, #ff8a00 15%, #facc15 30%, #10b981 46%, #06b6d4 62%, #6366f1 78%, #e879f9 90%, #ff2a5f 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent !important; -webkit-text-fill-color: transparent;
+      animation: vipRainbowShift 2.8s linear infinite;
+      filter: drop-shadow(0 0 5px rgba(236, 72, 153, 0.3));
+    }
+    .vip-danh-sparkle {
+      font-size: 0.72em; color: #fde047;
+      text-shadow: 0 0 6px rgba(250, 204, 21, 0.9);
+      animation: vipSparkleTwinkle 1.5s ease-in-out infinite;
     }
   </style>
 </head>
@@ -148,7 +178,15 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-        <div id="portal-player-pill" class="hidden items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/10 text-slate-700 dark:text-slate-200"></div>
+        <button
+          id="portal-player-pill"
+          type="button"
+          title="Bấm để đặt hoặc đổi tên dùng chung cho tất cả môn"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.15] border border-black/[0.08] dark:border-white/15 text-slate-700 dark:text-slate-100 transition-colors cursor-pointer max-w-[165px] sm:max-w-[230px]"
+        >
+          <span id="portal-player-pill-label" class="inline-flex items-center gap-1 truncate">Đặt tên</span>
+          <svg class="w-3 h-3 opacity-65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        </button>
         <button
           id="lite-toggle"
           type="button"
@@ -587,6 +625,77 @@
     </div>
   </div>
 
+  <!-- Portal Rename & Danh Admin Verification Modal -->
+  <div id="player-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="player-modal-title">
+    <div id="player-modal-backdrop" class="fixed inset-0 bg-slate-950/65 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full max-w-md glass-panel rounded-3xl p-5 sm:p-7 space-y-4 glide-in shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="player-modal-title" class="text-lg font-black tracking-tight text-slate-900 dark:text-white">
+            Đổi Tên Hiển Thị
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Dùng chung cho tất cả môn ôn tập &amp; BXH Nông Trại Chanh
+          </p>
+        </div>
+        <button id="player-modal-close" type="button" aria-label="Đóng" class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] dark:hover:bg-white/[0.15] text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="portal-name-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+            Họ và tên <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="portal-name-input"
+            type="text"
+            maxlength="40"
+            placeholder="Nhập tên của bạn..."
+            class="w-full h-10 px-3.5 rounded-xl bg-white/80 dark:bg-black/45 border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-400"
+          />
+        </div>
+        <div>
+          <label for="portal-class-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+            Lớp (tùy chọn)
+          </label>
+          <input
+            id="portal-class-input"
+            type="text"
+            maxlength="20"
+            placeholder="Ví dụ: 12A6"
+            class="w-full h-10 px-3.5 rounded-xl bg-white/80 dark:bg-black/45 border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-400"
+          />
+        </div>
+
+        <div id="portal-danh-pin-wrap" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 space-y-2">
+          <div class="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <span>👑</span>
+            <span>Tên "Danh" cần xác thực Mật khẩu Admin</span>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            Xác thực đúng mật khẩu Admin để mở hiệu ứng <span class="vip-danh-text">7 màu lấp lánh</span> &amp; vương miện trên bảng xếp hạng!
+          </p>
+          <input
+            id="portal-danh-pin-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Nhập mật khẩu Admin..."
+            style="-webkit-text-security: disc;"
+            class="w-full h-10 px-3.5 rounded-xl bg-white/90 dark:bg-black/55 border border-amber-400/40 text-sm text-center text-slate-900 dark:text-white focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <div id="portal-player-error" class="hidden text-xs font-semibold text-rose-500 dark:text-rose-400 text-center"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="player-modal-cancel" type="button" class="px-4 py-2 rounded-full text-xs font-bold bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] dark:hover:bg-white/[0.15] text-slate-700 dark:text-slate-200 cursor-pointer">Hủy</button>
+        <button id="player-modal-save" type="button" class="px-5 py-2 rounded-full text-xs font-extrabold bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 cursor-pointer">Lưu tên</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="w-full max-w-5xl mx-auto px-4 pb-5 pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
     <span>Giao diện nâng cấp với hệ thống micro-interaction hiện đại.</span>
     <p class="text-center sm:text-right leading-relaxed">
@@ -674,17 +783,177 @@
         }
       });
 
-      // Hydrate user pill & wrong-bank / draft badges from existing localStorage (read-only)
-      try {
-        const player = JSON.parse(localStorage.getItem('tin12_player') || 'null');
-        if (player && player.name) {
-          const pill = document.getElementById('portal-player-pill');
-          if (pill) {
-            pill.textContent = player.className ? `${player.name} (${player.className})` : player.name;
-            pill.classList.remove('hidden');
-            pill.classList.add('sm:inline-flex');
+      // Portal Player Name Manager + Danh Admin Password Auth (shared across all subjects & TrongChanh)
+      const ADMIN_PIN_SALT = 'b1n-adm-v2-salt-7e91d4a8c3';
+      const ADMIN_PIN_ITERATIONS = 150000;
+      const ADMIN_PIN_HASH_HEX = 'a8f4d591110aa35a6580b0cd052861e19c4f8de189edb657e98c3f5612d136fb';
+      const DANH_VERIFIED_TOKEN = 'danh_v1_' + ADMIN_PIN_HASH_HEX.slice(0, 16);
+
+      function isProtectedDanhName(name) {
+        const clean = String(name || '').normalize('NFC').trim();
+        return Boolean(clean && /(^|[\s._\-()\[\]])danh($|[\s._\-()\[\]])/i.test(clean));
+      }
+      function isDanhVerified() {
+        try {
+          return localStorage.getItem('tin12_danh_verified_v1') === DANH_VERIFIED_TOKEN || sessionStorage.getItem('admin_authenticated') === 'true';
+        } catch (e) { return false; }
+      }
+      async function deriveAdminPinHex(pin) {
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: enc.encode(ADMIN_PIN_SALT), iterations: ADMIN_PIN_ITERATIONS, hash: 'SHA-256' },
+          keyMaterial,
+          256
+        );
+        return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      function timingSafeEqual(a, b) {
+        if (a.length !== b.length) return false;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        return diff === 0;
+      }
+      function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function loadPortalPlayer() {
+        try {
+          const ls = JSON.parse(localStorage.getItem('tin12_player') || 'null');
+          if (ls && (ls.name || ls.className)) return { name: String(ls.name || ''), className: String(ls.className || '') };
+          const parts = document.cookie ? document.cookie.split(';') : [];
+          for (const raw of parts) {
+            const p = raw.trim();
+            if (p.startsWith('tin12_player=')) {
+              const ck = JSON.parse(decodeURIComponent(p.slice('tin12_player='.length)));
+              if (ck && (ck.name || ck.className)) return { name: String(ck.name || ''), className: String(ck.className || '') };
+            }
+          }
+        } catch (e) {}
+        return { name: '', className: '' };
+      }
+      function savePortalPlayer(player) {
+        try {
+          localStorage.setItem('tin12_player', JSON.stringify(player));
+          document.cookie = 'tin12_player=' + encodeURIComponent(JSON.stringify(player)) + '; path=/; max-age=31536000; SameSite=Lax';
+        } catch (e) {}
+      }
+
+      const playerPillBtn = document.getElementById('portal-player-pill');
+      const playerPillLabel = document.getElementById('portal-player-pill-label');
+      const playerModal = document.getElementById('player-modal');
+      const playerBackdrop = document.getElementById('player-modal-backdrop');
+      const playerClose = document.getElementById('player-modal-close');
+      const playerCancel = document.getElementById('player-modal-cancel');
+      const playerSave = document.getElementById('player-modal-save');
+      const nameInp = document.getElementById('portal-name-input');
+      const classInp = document.getElementById('portal-class-input');
+      const pinWrap = document.getElementById('portal-danh-pin-wrap');
+      const pinInp = document.getElementById('portal-danh-pin-input');
+      const errEl = document.getElementById('portal-player-error');
+
+      function renderPlayerPill() {
+        const player = loadPortalPlayer();
+        if (!playerPillLabel) return;
+        if (player.name) {
+          const isVip = isProtectedDanhName(player.name) && isDanhVerified();
+          const labelText = player.className ? `${player.name} (${player.className})` : player.name;
+          if (isVip) {
+            playerPillLabel.innerHTML = `<span class="vip-danh-crown"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="rgba(250,204,21,0.35)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg></span><span class="vip-danh-text truncate">${escHtml(labelText)}</span><span class="vip-danh-sparkle">✦</span>`;
+          } else {
+            playerPillLabel.innerHTML = `<span class="truncate">${escHtml(labelText)}</span>`;
+          }
+        } else {
+          playerPillLabel.textContent = 'Đặt tên';
+        }
+      }
+
+      function syncPinVisibility() {
+        if (!pinWrap || !nameInp) return;
+        const needPin = isProtectedDanhName(nameInp.value) && !isDanhVerified();
+        pinWrap.classList.toggle('hidden', !needPin);
+      }
+
+      function openPlayerModal() {
+        if (!playerModal) return;
+        const cur = loadPortalPlayer();
+        if (nameInp) nameInp.value = cur.name || '';
+        if (classInp) classInp.value = cur.className || '';
+        if (pinInp) pinInp.value = '';
+        if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+        syncPinVisibility();
+        playerModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => { if (nameInp) nameInp.focus(); }, 40);
+      }
+
+      function closePlayerModal() {
+        if (!playerModal) return;
+        playerModal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      async function handleSavePlayer() {
+        const name = (nameInp ? nameInp.value : '').trim();
+        const className = (classInp ? classInp.value : '').trim();
+        if (!name) {
+          if (errEl) { errEl.textContent = 'Vui lòng nhập họ và tên!'; errEl.classList.remove('hidden'); }
+          if (nameInp) nameInp.focus();
+          return;
+        }
+        if (isProtectedDanhName(name) && !isDanhVerified()) {
+          const pin = (pinInp ? pinInp.value : '').trim();
+          if (!pin) {
+            syncPinVisibility();
+            if (errEl) { errEl.textContent = 'Vui lòng nhập mật khẩu Admin để dùng tên Danh!'; errEl.classList.remove('hidden'); }
+            if (pinInp) pinInp.focus();
+            return;
+          }
+          if (playerSave) { playerSave.disabled = true; playerSave.textContent = 'Đang kiểm tra...'; }
+          try {
+            const hex = await deriveAdminPinHex(pin);
+            if (!timingSafeEqual(hex, ADMIN_PIN_HASH_HEX)) {
+              if (errEl) { errEl.textContent = 'Sai mật khẩu Admin! Không thể dùng tên Danh.'; errEl.classList.remove('hidden'); }
+              if (pinInp) { pinInp.focus(); pinInp.select(); }
+              return;
+            }
+            localStorage.setItem('tin12_danh_verified_v1', DANH_VERIFIED_TOKEN);
+            sessionStorage.setItem('admin_authenticated', 'true');
+          } catch (e) {
+            if (errEl) { errEl.textContent = 'Cần chạy trên HTTPS hoặc localhost để xác thực mật khẩu.'; errEl.classList.remove('hidden'); }
+            return;
+          } finally {
+            if (playerSave) { playerSave.disabled = false; playerSave.textContent = 'Lưu tên'; }
           }
         }
+        savePortalPlayer({ name, className });
+        renderPlayerPill();
+        closePlayerModal();
+      }
+
+      if (playerPillBtn) playerPillBtn.addEventListener('click', openPlayerModal);
+      if (playerBackdrop) playerBackdrop.addEventListener('click', closePlayerModal);
+      if (playerClose) playerClose.addEventListener('click', closePlayerModal);
+      if (playerCancel) playerCancel.addEventListener('click', closePlayerModal);
+      if (playerSave) playerSave.addEventListener('click', handleSavePlayer);
+      if (nameInp) {
+        nameInp.addEventListener('input', () => {
+          syncPinVisibility();
+          if (errEl) errEl.classList.add('hidden');
+        });
+        nameInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSavePlayer(); });
+      }
+      if (classInp) classInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSavePlayer(); });
+      if (pinInp) pinInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSavePlayer(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && playerModal && !playerModal.classList.contains('hidden')) closePlayerModal();
+      });
+      window.addEventListener('storage', renderPlayerPill);
+      window.addEventListener('pageshow', renderPlayerPill);
+      renderPlayerPill();
+
+      // Hydrate wrong-bank / draft badges from existing localStorage (read-only)
+      try {
         const lsWrong = JSON.parse(localStorage.getItem('lichsu12_wrong_v1') || '[]');
         if (Array.isArray(lsWrong) && lsWrong.length > 0) {
           const el = document.getElementById('badge-lichsu-status');
