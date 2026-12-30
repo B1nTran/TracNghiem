@@ -483,13 +483,13 @@
               Vườn Chanh 12
             </h2>
             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-              Giải lao sau giờ ôn thi: trồng 5 giống chanh từ Chanh ta đến Chanh kim cương, nâng cấp tưới tự động, trả lời nhanh kiếm xu &amp; đua Top Đại Gia!
+              Điều khiển nhân vật bằng WASD hoặc nút tròn cảm ứng đi trồng 5 giống chanh, ghé Trạm Ôn Lịch Sử &amp; Tin Học 12 kiếm xu thưởng &amp; leo BXH Đại Gia!
             </p>
           </div>
 
           <div class="flex flex-wrap gap-1.5">
-            <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">5 giống chanh</span>
-            <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">Nâng cấp tự động</span>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">WASD &amp; Nút tròn</span>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">Ôn Sử &amp; Tin 12</span>
             <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">BXH Đại Gia</span>
           </div>
         </div>
@@ -710,7 +710,7 @@
           const el = document.getElementById('badge-hoahoc-status');
           if (el) { el.textContent = `${hhWrong.length} câu cần ôn lại`; el.classList.remove('hidden'); }
         }
-        const chanhSave = JSON.parse(localStorage.getItem('trongchanh_save_v1') || 'null');
+        const chanhSave = JSON.parse(localStorage.getItem('trongchanh_save_v2') || localStorage.getItem('trongchanh_save_v1') || 'null');
         if (chanhSave && chanhSave.harvested > 0) {
           const el = document.getElementById('badge-chanh-status');
           if (el) { el.textContent = `${chanhSave.harvested} quả 🍋`; el.classList.remove('hidden'); }
