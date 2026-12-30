@@ -95,6 +95,8 @@
     return diff === 0;
   }
 
+  const VN_FLAG_SVG = `<svg class="vip-vn-flag" viewBox="0 0 30 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0.6" y="0.6" width="28.8" height="18.8" rx="3.2" fill="#da251d" stroke="rgba(255,222,0,0.75)" stroke-width="1.2"/><rect x="1.2" y="1.2" width="27.6" height="8" rx="2.6" fill="rgba(255,255,255,0.15)"/><polygon points="15,4.4 16.26,8.27 20.33,8.27 17.04,10.66 18.29,14.53 15,12.14 11.71,14.53 12.96,10.66 9.67,8.27 13.74,8.27" fill="#ffde00"/></svg>`;
+
   function ensureVipDanhStyles() {
     if (document.getElementById("vip-danh-styles")) return;
     const style = document.createElement("style");
@@ -107,19 +109,18 @@
         74%  { background-position: 0% 0, 148% 50%; }
         100% { background-position: 0% 0, 200% 50%; }
       }
-      @keyframes vipHueFlow {
-        0%   { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)) hue-rotate(0deg); }
-        50%  { filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.62)) hue-rotate(180deg); }
-        100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)) hue-rotate(360deg); }
+      @keyframes vipVnGlow {
+        0%, 100% { filter: drop-shadow(0 0 6px rgba(239, 35, 60, 0.56)) drop-shadow(0 0 11px rgba(255, 222, 0, 0.28)); }
+        50%      { filter: drop-shadow(0 0 8px rgba(255, 222, 0, 0.7)) drop-shadow(0 0 14px rgba(220, 38, 38, 0.42)); }
       }
-      @keyframes vipCrownFloat {
-        0%, 100% { transform: translateY(0) rotate(-3deg) scale(1); }
-        50% { transform: translateY(-1.5px) rotate(3deg) scale(1.07); }
+      @keyframes vipFlagWave {
+        0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); filter: drop-shadow(0 0 5px rgba(218, 37, 29, 0.65)); }
+        50%      { transform: translateY(-1px) rotate(2deg) scale(1.06); filter: drop-shadow(0 0 8px rgba(255, 222, 0, 0.75)); }
       }
       .vip-danh-wrap {
         display: inline-flex;
         align-items: center;
-        gap: 0.34rem;
+        gap: 0.38rem;
         position: relative;
         vertical-align: middle;
         max-width: 100%;
@@ -128,48 +129,43 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: #0284c7;
-        animation: vipCrownFloat 2.6s ease-in-out infinite, vipHueFlow 5.5s linear infinite;
+        animation: vipFlagWave 2.8s ease-in-out infinite;
         flex-shrink: 0;
       }
-      .dark .vip-danh-crown {
-        color: #38f9ff;
-      }
-      .vip-danh-crown svg {
-        width: 1em;
-        height: 1em;
-        min-width: 14px;
-        min-height: 14px;
-        fill: currentColor;
-        fill-opacity: 0.22;
+      .vip-vn-flag {
+        width: 1.38em;
+        height: 0.92em;
+        min-width: 19px;
+        min-height: 13px;
+        display: block;
       }
       .vip-danh-text {
         display: inline-block;
         position: relative;
         font-weight: 900;
-        letter-spacing: 0.01em;
+        letter-spacing: 0.015em;
         background-image:
           linear-gradient(
             112deg,
             rgba(255, 255, 255, 0) 0%,
             rgba(255, 255, 255, 0) 36%,
-            rgba(255, 255, 255, 0.26) 41%,
-            rgba(255, 255, 255, 0.88) 43%,
+            rgba(255, 250, 200, 0.28) 41%,
+            rgba(255, 255, 255, 0.92) 43%,
             rgba(255, 255, 255, 0.16) 44.8%,
             #ffffff 47.5%,
-            #ffffff 49.5%,
+            #fff9c4 49.5%,
             rgba(255, 255, 255, 0.15) 52%,
-            rgba(255, 255, 255, 0.84) 54.2%,
+            rgba(255, 255, 255, 0.88) 54.2%,
             rgba(255, 255, 255, 0) 58%,
             rgba(255, 255, 255, 0) 100%
           ),
           linear-gradient(
             95deg,
-            #0284c7 0%,
-            #4f46e5 25%,
-            #9333ea 50%,
-            #e11d48 75%,
-            #0284c7 100%
+            #dc2626 0%,
+            #eab308 24%,
+            #b91c1c 48%,
+            #f59e0b 72%,
+            #dc2626 100%
           );
         background-size: 320% 100%, 200% 100%;
         background-repeat: no-repeat, repeat;
@@ -178,7 +174,7 @@
         background-clip: text;
         color: transparent !important;
         -webkit-text-fill-color: transparent;
-        animation: vipShimmerSweep 2.35s linear infinite, vipHueFlow 5.5s linear infinite;
+        animation: vipShimmerSweep 2.25s linear infinite, vipVnGlow 3.2s ease-in-out infinite;
         will-change: background-position, filter;
       }
       .dark .vip-danh-text {
@@ -187,31 +183,31 @@
             112deg,
             rgba(255, 255, 255, 0) 0%,
             rgba(255, 255, 255, 0) 36%,
-            rgba(255, 255, 255, 0.28) 41%,
-            rgba(255, 255, 255, 0.9) 43%,
+            rgba(255, 250, 200, 0.3) 41%,
+            rgba(255, 255, 255, 0.94) 43%,
             rgba(255, 255, 255, 0.18) 44.8%,
             #ffffff 47.5%,
-            #ffffff 49.5%,
+            #fff9c4 49.5%,
             rgba(255, 255, 255, 0.16) 52%,
-            rgba(255, 255, 255, 0.86) 54.2%,
+            rgba(255, 255, 255, 0.9) 54.2%,
             rgba(255, 255, 255, 0) 58%,
             rgba(255, 255, 255, 0) 100%
           ),
           linear-gradient(
             95deg,
-            #38f9ff 0%,
-            #60a5fa 25%,
-            #a855f7 50%,
-            #f43f5e 75%,
-            #38f9ff 100%
+            #ff2e2e 0%,
+            #ffde00 24%,
+            #ff3b30 48%,
+            #fff066 72%,
+            #ff2e2e 100%
           );
       }
       .vip-danh-row {
-        background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), rgba(139, 92, 246, 0.08), rgba(244, 63, 94, 0.05), transparent) !important;
-        box-shadow: inset 2px 0 0 rgba(129, 140, 248, 0.72);
+        background: linear-gradient(90deg, rgba(218, 37, 29, 0.13), rgba(255, 222, 0, 0.09), rgba(218, 37, 29, 0.04), transparent) !important;
+        box-shadow: inset 2.5px 0 0 #ffde00;
       }
       .vip-danh-row:hover {
-        background: linear-gradient(90deg, rgba(56, 189, 248, 0.13), rgba(139, 92, 246, 0.13), rgba(244, 63, 94, 0.09), transparent) !important;
+        background: linear-gradient(90deg, rgba(218, 37, 29, 0.19), rgba(255, 222, 0, 0.14), rgba(218, 37, 29, 0.07), transparent) !important;
       }
     `;
     document.head.appendChild(style);
@@ -224,7 +220,7 @@
   function renderDisplayName(name, isVip) {
     const safe = escapeHtml(name || "");
     if (!isVip) return safe;
-    return `<span class="vip-danh-wrap" title="Admin VIP đã xác thực"><span class="vip-danh-crown" aria-hidden="true">${ICONS.crown}</span><span class="vip-danh-text truncate">${safe}</span></span>`;
+    return `<span class="vip-danh-wrap" title="Admin VIP Việt Nam đã xác thực"><span class="vip-danh-crown" aria-hidden="true">${VN_FLAG_SVG}</span><span class="vip-danh-text truncate">${safe}</span></span>`;
   }
 
   const STORAGE_PREFIX = CONFIG.STORAGE_PREFIX || "tin12";
@@ -1702,7 +1698,7 @@
       <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/10 glass-header">
         <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2 sm:gap-3">
           <button onclick="window.__app.goHome()" class="btn-glide flex items-center gap-2 sm:gap-2.5 text-left group min-w-0 shrink">
-            <div class="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center font-black text-xs shadow-sm group-hover:scale-105 transition-transform shrink-0">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-rose-600 via-red-600 to-amber-500 text-amber-50 border border-amber-300/45 flex items-center justify-center font-black text-xs shadow-md shadow-rose-600/30 group-hover:scale-105 transition-transform shrink-0">
               ${escapeHtml(CONFIG.BRAND_CODE || "T12")}
             </div>
             <div class="leading-tight min-w-0">
@@ -1985,14 +1981,14 @@
       const isDanh = isProtectedDanhName(state.player.name);
       const isVerified = isDanh && isDanhVerified();
       return `
-        <div class="p-3.5 rounded-2xl border ${isVerified ? "border-indigo-400/40 vip-danh-row" : "border-indigo-500/20 dark:border-white/10 bg-indigo-500/[0.06] dark:bg-white/[0.04]"} flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+        <div class="p-3.5 rounded-2xl border ${isVerified ? "border-amber-400/45 vip-danh-row" : "border-indigo-500/20 dark:border-white/10 bg-indigo-500/[0.06] dark:bg-white/[0.04]"} flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-full ${isVerified ? "bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/30" : "bg-indigo-600 dark:bg-white text-white dark:text-zinc-950"} flex items-center justify-center font-bold text-sm shrink-0">
-              ${isVerified ? ICONS.crown : escapeHtml(state.player.name.charAt(0).toUpperCase())}
+            <div class="w-10 h-10 rounded-full ${isVerified ? "bg-gradient-to-br from-red-600 via-red-700 to-amber-500 text-amber-300 border border-amber-300/50 shadow-md shadow-red-600/35" : "bg-rose-600 dark:bg-amber-400 text-white dark:text-rose-950"} flex items-center justify-center font-bold text-sm shrink-0">
+              ${isVerified ? VN_FLAG_SVG : escapeHtml(state.player.name.charAt(0).toUpperCase())}
             </div>
             <div class="min-w-0">
-              <div class="text-xs ${isVerified ? "text-cyan-600 dark:text-cyan-300" : "text-indigo-600 dark:text-indigo-300"} font-medium">
-                ${isVerified ? "Đã xác thực Admin VIP • Hiệu ứng đổi màu lấp lánh BXH" : isDanh ? "Tên Danh cần xác thực mật khẩu Admin" : "Đã lưu • Dùng chung tất cả môn &amp; Nông Trại"}
+              <div class="text-xs ${isVerified ? "text-amber-600 dark:text-amber-300" : "text-rose-600 dark:text-amber-300/80"} font-medium">
+                ${isVerified ? "Đã xác thực Admin VIP • Cờ Đỏ Sao Vàng BXH" : isDanh ? "Tên Danh cần xác thực mật khẩu Admin" : "Đã lưu • Dùng chung tất cả môn &amp; Nông Trại"}
               </div>
               <div class="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 flex-wrap">
                 ${renderDisplayName(state.player.name, isVerified)}
@@ -3300,13 +3296,13 @@
     return `
       <div class="modal-backdrop-in fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4" onclick="window.__app.closeDanhAuthModal()">
         <div class="modal-panel-in w-full max-w-md glass-panel rounded-3xl p-6 sm:p-7 text-center space-y-5 shadow-2xl border border-amber-400/30" onclick="event.stopPropagation()">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400/25 via-pink-500/20 to-indigo-500/25 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto shadow-lg">
-            <span class="vip-danh-crown text-2xl">${ICONS.crown}</span>
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600/30 via-rose-700/25 to-amber-500/30 border border-amber-400/45 flex items-center justify-center mx-auto shadow-lg">
+            <span class="vip-danh-crown text-2xl">${VN_FLAG_SVG}</span>
           </div>
           <div class="space-y-1.5">
             <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Xác Thực Tên "${escapeHtml(m.targetName)}"</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Tên <strong>Danh</strong> được bảo vệ bằng mật khẩu Admin. Xác thực thành công sẽ mở hiệu ứng <span class="vip-danh-text font-extrabold">7 màu lấp lánh</span> &amp; vương miện trên BXH!
+              Tên <strong>Danh</strong> được bảo vệ bằng mật khẩu Admin. Xác thực thành công sẽ mở hiệu ứng <span class="vip-danh-text font-extrabold">Đỏ Vàng Sao Việt Nam</span> &amp; cờ Việt Nam trên BXH!
             </p>
           </div>
           <div class="space-y-2.5 text-left">

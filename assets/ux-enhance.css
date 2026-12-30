@@ -1,64 +1,72 @@
 /* ==========================================================================
-   Lucian UX/UI Prompt Inspired Design System — Mobile-First Smooth Edition
-   Clean tokens, high-contrast theme-safe buttons, responsive Dynamic Island,
-   auto-optimized for mobile & low-end devices.
+   Tết Đinh Mùi 2027 — Luxury Imperial Crimson & Gold Design System
+   High-contrast theme-safe buttons, warm silk & lacquer surfaces,
+   responsive Dynamic Island, auto-optimized for smooth 60fps on mobile.
    ========================================================================== */
 
 :root {
   color-scheme: light;
-  --ux-page: #F4F2EE;
-  --ux-surface: #FFFFFF;
-  --ux-surface-2: #F5F3EF;
-  --ux-surface-3: #EAE7E1;
-  --ux-ink: #16151B;
-  --ux-ink-2: #57535F;
-  --ux-ink-3: #8E8A97;
-  --ux-line: rgba(22, 21, 27, 0.09);
-  --ux-line-2: rgba(22, 21, 27, 0.16);
-  --ux-accent: #6A57F2;
-  --ux-accent-2: #2F8FE0;
-  --ux-accent-soft: rgba(106, 87, 242, 0.12);
+  --ux-page: #FDF7F2;
+  --ux-surface: #FFFDF9;
+  --ux-surface-2: #FAF0E6;
+  --ux-surface-3: #F2E2D4;
+  --ux-ink: #241114;
+  --ux-ink-2: #66494D;
+  --ux-ink-3: #99797E;
+  --ux-line: rgba(180, 83, 9, 0.14);
+  --ux-line-2: rgba(180, 83, 9, 0.24);
+  --ux-accent: #C81E3A;
+  --ux-accent-2: #D97706;
+  --ux-accent-soft: rgba(200, 30, 58, 0.12);
   --ux-accent-ink: #FFFFFF;
-  --ux-mint: #119C72;
-  --ux-warn: #D6731E;
-  --ux-danger: #D93A55;
-  --ux-glass: rgba(255, 255, 255, 0.9);
-  --ux-glass-line: rgba(255, 255, 255, 0.9);
-  --ux-shadow: rgba(40, 30, 80, 0.09);
-  --ux-shadow-strong: rgba(40, 30, 80, 0.2);
-  --ux-grad: linear-gradient(120deg, #6A57F2, #3D8BFF 60%, #1FB89A);
+  --ux-mint: #0F9D76;
+  --ux-warn: #D97706;
+  --ux-danger: #BE123C;
+  --ux-glass: rgba(255, 252, 247, 0.9);
+  --ux-glass-line: rgba(255, 248, 232, 0.95);
+  --ux-shadow: rgba(127, 29, 29, 0.1);
+  --ux-shadow-strong: rgba(127, 29, 29, 0.2);
+  --ux-grad: linear-gradient(120deg, #C81E3A 0%, #E11D48 48%, #D97706 100%);
   --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ux-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
-  --ux-spotlight: rgba(106, 87, 242, 0.1);
-  --ux-border-glow: rgba(106, 87, 242, 0.36);
+  --ux-spotlight: rgba(225, 29, 72, 0.11);
+  --ux-border-glow: rgba(217, 119, 6, 0.45);
+  --orb-1: rgba(225, 29, 72, 0.15);
+  --orb-2: rgba(245, 158, 11, 0.16);
+  --orb-3: rgba(244, 114, 182, 0.12);
+  --grid-line: rgba(180, 83, 9, 0.055);
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --ux-page: #090A10;
-  --ux-surface: #14151F;
-  --ux-surface-2: #1C1D2A;
-  --ux-surface-3: #262838;
-  --ux-ink: #F4F0E8;
-  --ux-ink-2: rgba(244, 240, 232, 0.72);
-  --ux-ink-3: rgba(244, 240, 232, 0.46);
-  --ux-line: rgba(255, 255, 255, 0.09);
-  --ux-line-2: rgba(255, 255, 255, 0.16);
-  --ux-accent: #818CF8;
-  --ux-accent-2: #60A5FA;
-  --ux-accent-soft: rgba(129, 140, 248, 0.16);
-  --ux-accent-ink: #FFFFFF;
+  --ux-page: #11050A;
+  --ux-surface: #1B0A11;
+  --ux-surface-2: #250E17;
+  --ux-surface-3: #331320;
+  --ux-ink: #FFF8EC;
+  --ux-ink-2: rgba(254, 243, 199, 0.78);
+  --ux-ink-3: rgba(253, 230, 138, 0.48);
+  --ux-line: rgba(253, 224, 71, 0.15);
+  --ux-line-2: rgba(253, 224, 71, 0.26);
+  --ux-accent: #FB7185;
+  --ux-accent-2: #FBBF24;
+  --ux-accent-soft: rgba(251, 191, 36, 0.16);
+  --ux-accent-ink: #24070B;
   --ux-mint: #34D399;
-  --ux-warn: #FBBF24;
+  --ux-warn: #FDE047;
   --ux-danger: #FB7185;
-  --ux-glass: rgba(20, 21, 31, 0.9);
-  --ux-glass-line: rgba(255, 255, 255, 0.1);
-  --ux-shadow: rgba(0, 0, 0, 0.42);
-  --ux-shadow-strong: rgba(0, 0, 0, 0.68);
-  --ux-grad: linear-gradient(120deg, #818CF8, #60A5FA 60%, #34D399);
-  --ux-spotlight: rgba(129, 140, 248, 0.12);
-  --ux-border-glow: rgba(129, 140, 248, 0.42);
+  --ux-glass: rgba(28, 10, 18, 0.88);
+  --ux-glass-line: rgba(254, 240, 138, 0.14);
+  --ux-shadow: rgba(0, 0, 0, 0.5);
+  --ux-shadow-strong: rgba(0, 0, 0, 0.74);
+  --ux-grad: linear-gradient(120deg, #FDE047 0%, #FB923C 50%, #FB7185 100%);
+  --ux-spotlight: rgba(251, 191, 36, 0.14);
+  --ux-border-glow: rgba(253, 224, 71, 0.46);
+  --orb-1: rgba(225, 29, 72, 0.26);
+  --orb-2: rgba(245, 158, 11, 0.18);
+  --orb-3: rgba(244, 63, 94, 0.15);
+  --grid-line: rgba(253, 224, 71, 0.045);
 }
 
 ::selection {
@@ -78,11 +86,71 @@
   border-radius: 999px;
 }
 
+/* Festive Tết 2027 Silk / Crimson-Lacquer Ambient Background (Zero-lag on mobile!) */
 body.ux-body {
   background-color: var(--ux-page) !important;
+  background-image:
+    radial-gradient(ellipse 92% 42% at 50% -6%, rgba(251, 191, 36, 0.15), transparent 68%),
+    radial-gradient(ellipse 68% 42% at 96% 100%, rgba(225, 29, 72, 0.09), transparent 65%),
+    radial-gradient(ellipse 60% 38% at 4% 92%, rgba(245, 158, 11, 0.08), transparent 65%);
+  background-attachment: scroll;
   color: var(--ux-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.dark body.ux-body,
+[data-theme="dark"] body.ux-body {
+  background-color: var(--ux-page) !important;
+  background-image:
+    radial-gradient(ellipse 95% 46% at 50% -8%, rgba(225, 29, 72, 0.24), transparent 68%),
+    radial-gradient(ellipse 72% 44% at 96% 100%, rgba(245, 158, 11, 0.15), transparent 64%),
+    radial-gradient(ellipse 62% 40% at 4% 90%, rgba(190, 18, 60, 0.14), transparent 66%);
+}
+
+/* --------------------------------------------------------------------------
+   Tết Luxury Surfaces (Glass Panel, Header, Cards & Champion Spotlight)
+   -------------------------------------------------------------------------- */
+.glass-panel {
+  background: var(--ux-glass) !important;
+  border: 1px solid rgba(180, 83, 9, 0.16) !important;
+  box-shadow: 0 12px 34px -16px var(--ux-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+.dark .glass-panel {
+  background: rgba(27, 10, 17, 0.88) !important;
+  border: 1px solid rgba(253, 224, 71, 0.17) !important;
+  box-shadow: 0 18px 46px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(254, 240, 138, 0.13) !important;
+}
+
+.glass-card-light {
+  background: rgba(255, 253, 249, 0.92) !important;
+  border: 1px solid rgba(180, 83, 9, 0.14) !important;
+  box-shadow: 0 6px 24px -12px rgba(127, 29, 29, 0.08) !important;
+}
+.dark .glass-card-light {
+  background: rgba(29, 11, 19, 0.88) !important;
+  border: 1px solid rgba(253, 224, 71, 0.14) !important;
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.62) !important;
+}
+
+.glass-header {
+  background: rgba(253, 247, 242, 0.88) !important;
+  border-bottom: 1px solid rgba(217, 119, 6, 0.18) !important;
+}
+.dark .glass-header {
+  background: rgba(18, 5, 11, 0.88) !important;
+  border-bottom: 1px solid rgba(253, 224, 71, 0.18) !important;
+}
+
+.champion-card {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FFF1F2 100%) !important;
+  border: 1px solid rgba(217, 119, 6, 0.36) !important;
+  box-shadow: 0 12px 32px -14px rgba(180, 83, 9, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+.dark .champion-card {
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.34) 0%, rgba(180, 83, 9, 0.24) 100%) !important;
+  border: 1px solid rgba(253, 224, 71, 0.4) !important;
+  box-shadow: 0 16px 38px -14px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(254, 240, 138, 0.2) !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -116,6 +184,11 @@ body.ux-body {
 
   .ux-glow-card:hover {
     --ux-glow-opacity: 1;
+    border-color: rgba(217, 119, 6, 0.38) !important;
+  }
+
+  .dark .ux-glow-card:hover {
+    border-color: rgba(253, 224, 71, 0.42) !important;
   }
 
   .ux-tilt:hover {
@@ -128,7 +201,6 @@ body.ux-body {
   z-index: 2;
 }
 
-/* Clean Surface Panel (Light blur only on desktop, crisp solid on mobile) */
 .ux-glass {
   background: var(--ux-glass);
   border: 1px solid var(--ux-line);
@@ -136,7 +208,7 @@ body.ux-body {
 }
 
 /* --------------------------------------------------------------------------
-   Primary Gradient CTA Button (Theme-safe, zero white-flash)
+   Tết Primary Hero CTA Button (Imperial Crimson-to-Gold Lacquer)
    -------------------------------------------------------------------------- */
 .ux-liquid-btn {
   position: relative;
@@ -146,22 +218,22 @@ body.ux-body {
   justify-content: center;
   gap: 0.5rem;
   min-height: 48px;
-  padding: 0 20px;
+  padding: 0 22px;
   border-radius: 9999px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1.2;
-  color: #FFFFFF !important;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 55%, #2563EB 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 8px 22px -8px rgba(79, 70, 229, 0.5);
+  color: #FFFBEB !important;
+  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 46%, #D97706 100%) !important;
+  border: 1px solid rgba(253, 224, 71, 0.58) !important;
+  box-shadow: 0 10px 26px -8px rgba(220, 38, 38, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.45);
   transition: transform 0.18s var(--ux-ease), box-shadow 0.2s ease, filter 0.18s ease;
 }
 
 .ux-liquid-btn:hover {
   transform: translate3d(0, -1px, 0);
-  filter: brightness(1.06);
-  box-shadow: 0 12px 26px -8px rgba(79, 70, 229, 0.58);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 30px -8px rgba(217, 119, 6, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.65);
 }
 
 .ux-liquid-btn:active {
@@ -169,7 +241,7 @@ body.ux-body {
 }
 
 /* --------------------------------------------------------------------------
-   Theme-Safe Solid Buttons (Fixes white-out bug on Dark <-> Light toggle)
+   Tết Theme-Safe Solid Buttons (Crimson, Champagne Gold & Velvet Glass)
    -------------------------------------------------------------------------- */
 .btn {
   min-height: 36px;
@@ -186,116 +258,124 @@ body.ux-body {
 }
 
 .btn-primary {
-  background: #18181B !important;
-  color: #FFFFFF !important;
-  border: 1px solid #18181B !important;
-  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.35) !important;
+  background: linear-gradient(135deg, #BE123C 0%, #9F1239 58%, #B45309 100%) !important;
+  color: #FFFBEB !important;
+  border: 1px solid rgba(253, 224, 71, 0.48) !important;
+  box-shadow: 0 6px 18px -6px rgba(190, 18, 60, 0.45), inset 0 1px 0 rgba(254, 240, 138, 0.35) !important;
 }
 .btn-primary:hover {
-  background: #27272A !important;
+  filter: brightness(1.08);
+  box-shadow: 0 10px 22px -6px rgba(217, 119, 6, 0.45) !important;
 }
 .dark .btn-primary {
-  background: #6366F1 !important;
-  color: #FFFFFF !important;
-  border: 1px solid rgba(165, 180, 252, 0.4) !important;
-  box-shadow: 0 4px 16px -6px rgba(99, 102, 241, 0.55) !important;
+  background: linear-gradient(135deg, #FEF08A 0%, #FBBF24 50%, #F59E0B 100%) !important;
+  color: #29090D !important;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  box-shadow: 0 6px 20px -6px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
 }
 .dark .btn-primary:hover {
-  background: #4F46E5 !important;
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px -6px rgba(251, 191, 36, 0.68) !important;
 }
 
 .btn-glass {
-  background: #FFFFFF !important;
-  color: #0F172A !important;
-  border: 1px solid rgba(15, 23, 42, 0.14) !important;
-  box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.07) !important;
+  background: #FFFDF9 !important;
+  color: #3B151B !important;
+  border: 1px solid rgba(180, 83, 9, 0.22) !important;
+  box-shadow: 0 2px 8px -3px rgba(127, 29, 29, 0.08) !important;
 }
 .btn-glass:hover {
-  background: #F8FAFC !important;
-  border-color: rgba(15, 23, 42, 0.25) !important;
+  background: #FFF7ED !important;
+  border-color: rgba(217, 119, 6, 0.45) !important;
 }
 .dark .btn-glass {
-  background: #1C1E2B !important;
-  color: #F4F0E8 !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.45) !important;
+  background: #260E17 !important;
+  color: #FEF3C7 !important;
+  border: 1px solid rgba(253, 224, 71, 0.24) !important;
+  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.52) !important;
 }
 .dark .btn-glass:hover {
-  background: #252839 !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
+  background: #361320 !important;
+  border-color: rgba(253, 224, 71, 0.48) !important;
 }
 
 .btn-soft {
-  background: #EEF2FF !important;
-  color: #4338CA !important;
-  border: 1px solid rgba(99, 102, 241, 0.28) !important;
+  background: #FFF1F2 !important;
+  color: #B91C1C !important;
+  border: 1px solid rgba(225, 29, 72, 0.26) !important;
   box-shadow: none !important;
 }
 .btn-soft:hover {
-  background: #E0E7FF !important;
+  background: #FFE4E6 !important;
+  border-color: rgba(225, 29, 72, 0.42) !important;
 }
 .dark .btn-soft {
-  background: #202344 !important;
-  color: #C7D2FE !important;
-  border: 1px solid rgba(129, 140, 248, 0.35) !important;
+  background: #34111D !important;
+  color: #FDE68A !important;
+  border: 1px solid rgba(251, 113, 133, 0.36) !important;
 }
 .dark .btn-soft:hover {
-  background: #2A2E58 !important;
+  background: #461727 !important;
+  border-color: rgba(253, 224, 71, 0.5) !important;
 }
 
 .btn-amber {
-  background: #FEF3C7 !important;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%) !important;
   color: #92400E !important;
-  border: 1px solid rgba(217, 119, 6, 0.32) !important;
-  box-shadow: none !important;
+  border: 1px solid rgba(217, 119, 6, 0.38) !important;
+  box-shadow: 0 2px 10px -4px rgba(217, 119, 6, 0.18) !important;
 }
 .btn-amber:hover {
-  background: #FDE68A !important;
+  filter: brightness(0.98);
+  border-color: rgba(217, 119, 6, 0.58) !important;
 }
 .dark .btn-amber {
-  background: #2B2112 !important;
-  color: #FDE68A !important;
-  border: 1px solid rgba(251, 191, 36, 0.38) !important;
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.28), rgba(159, 18, 57, 0.28)) !important;
+  color: #FEF08A !important;
+  border: 1px solid rgba(253, 224, 71, 0.46) !important;
 }
 .dark .btn-amber:hover {
-  background: #3A2C16 !important;
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.4), rgba(190, 18, 60, 0.38)) !important;
+  border-color: rgba(253, 224, 71, 0.72) !important;
 }
 
 .btn-danger {
   background: #FFE4E6 !important;
-  color: #BE123C !important;
-  border: 1px solid rgba(225, 29, 72, 0.3) !important;
+  color: #9F1239 !important;
+  border: 1px solid rgba(190, 18, 60, 0.34) !important;
   box-shadow: none !important;
 }
 .btn-danger:hover {
   background: #FECDD3 !important;
 }
 .dark .btn-danger {
-  background: #321622 !important;
+  background: #3D121E !important;
   color: #FDA4AF !important;
-  border: 1px solid rgba(251, 113, 133, 0.42) !important;
+  border: 1px solid rgba(251, 113, 133, 0.46) !important;
 }
 .dark .btn-danger:hover {
-  background: #421C2D !important;
+  background: #521828 !important;
 }
 
 .seg-control {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: #E7E5E0 !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: #F3E5D8 !important;
+  border: 1px solid rgba(180, 83, 9, 0.16) !important;
 }
 .dark .seg-control {
-  background: #1A1C28 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #230B13 !important;
+  border: 1px solid rgba(253, 224, 71, 0.18) !important;
 }
 .seg-btn-active {
-  background: #FFFFFF !important;
-  color: #0F172A !important;
+  background: #FFFDF9 !important;
+  color: #9F1239 !important;
+  box-shadow: 0 2px 8px -2px rgba(180, 83, 9, 0.2) !important;
 }
 .dark .seg-btn-active {
-  background: #2A2D40 !important;
-  color: #FFFFFF !important;
+  background: linear-gradient(135deg, #BE123C 0%, #9F1239 100%) !important;
+  color: #FEF08A !important;
+  box-shadow: 0 2px 10px -2px rgba(190, 18, 60, 0.45), inset 0 0 0 1px rgba(253, 224, 71, 0.38) !important;
 }
 
 /* Uniform True/False choice buttons */
@@ -320,7 +400,7 @@ button[data-tf-stmt] {
 }
 
 /* --------------------------------------------------------------------------
-   Day-Night Sky Switch (Smooth, Lightweight)
+   Tết Day-Night Sky Switch (Smooth, Lightweight)
    -------------------------------------------------------------------------- */
 .ux-sky-toggle {
   position: relative;
@@ -328,8 +408,8 @@ button[data-tf-stmt] {
   height: 30px;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: linear-gradient(135deg, #60A5FA 0%, #93C5FD 60%, #DBEAFE 100%);
+  border: 1px solid rgba(180, 83, 9, 0.25);
+  background: linear-gradient(135deg, #FDE68A 0%, #FDBA74 58%, #FECDD3 100%);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -344,8 +424,8 @@ button[data-tf-stmt] {
 
 .dark .ux-sky-toggle,
 [data-theme="dark"] .ux-sky-toggle {
-  background: linear-gradient(135deg, #111328 0%, #1E1B4B 60%, #312E81 100%);
-  border-color: rgba(165, 180, 252, 0.32);
+  background: linear-gradient(135deg, #1A060E 0%, #3F0A1B 58%, #6B112B 100%);
+  border-color: rgba(253, 224, 71, 0.38);
 }
 
 .ux-sky-thumb {
@@ -354,8 +434,8 @@ button[data-tf-stmt] {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  background: linear-gradient(145deg, #FEF08A, #F59E0B);
-  box-shadow: 0 1px 4px rgba(245, 158, 11, 0.45);
+  background: linear-gradient(145deg, #FEF08A, #E11D48);
+  box-shadow: 0 1px 6px rgba(225, 29, 72, 0.45);
   transform: translateX(0);
   transition: transform 0.28s var(--ux-spring), background 0.25s ease;
 }
@@ -363,8 +443,8 @@ button[data-tf-stmt] {
 .dark .ux-sky-thumb,
 [data-theme="dark"] .ux-sky-thumb {
   transform: translateX(24px);
-  background: #E2E8F0;
-  box-shadow: inset -4px -2px 0 0 #94A3B8;
+  background: #FEF08A;
+  box-shadow: inset -4px -2px 0 0 #D97706, 0 0 8px rgba(253, 224, 71, 0.5);
 }
 
 .ux-sky-stars,
@@ -383,7 +463,7 @@ button[data-tf-stmt] {
   content: "";
   position: absolute;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
 }
 .ux-sky-clouds::before { width: 11px; height: 4px; right: 8px; bottom: 6px; }
 .ux-sky-clouds::after  { width: 6px; height: 6px; right: 11px; bottom: 8px; }
@@ -401,11 +481,11 @@ button[data-tf-stmt] {
   content: "";
   position: absolute;
   border-radius: 999px;
-  background: #FDE68A;
-  box-shadow: 7px 6px 0 0 rgba(255, 255, 255, 0.85);
+  background: #FDE047;
+  box-shadow: 7px 6px 0 0 rgba(254, 240, 138, 0.9);
 }
 .ux-sky-stars::before { width: 2.5px; height: 2.5px; left: 9px; top: 8px; }
-.ux-sky-stars::after  { width: 2px; height: 2px; left: 16px; bottom: 7px; box-shadow: none; background: #fff; }
+.ux-sky-stars::after  { width: 2px; height: 2px; left: 16px; bottom: 7px; box-shadow: none; background: #FFFBEB; }
 
 .dark .ux-sky-stars,
 [data-theme="dark"] .ux-sky-stars {
@@ -413,7 +493,7 @@ button[data-tf-stmt] {
 }
 
 /* --------------------------------------------------------------------------
-   Compact Lite Mode Button (Theme-safe solid colors)
+   Compact Lite Mode Button (Tết Theme-Safe)
    -------------------------------------------------------------------------- */
 .ux-lite-btn {
   display: inline-flex;
@@ -429,17 +509,17 @@ button[data-tf-stmt] {
   white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
-  background: #FFFFFF;
-  color: #475569;
-  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #FFFDF9;
+  color: #7C2D12;
+  border: 1px solid rgba(180, 83, 9, 0.24);
   transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .dark .ux-lite-btn,
 [data-theme="dark"] .ux-lite-btn {
-  background: #1C1E2B;
-  color: #CBD5E1;
-  border-color: rgba(255, 255, 255, 0.16);
+  background: #260E17;
+  color: #FDE68A;
+  border-color: rgba(253, 224, 71, 0.26);
 }
 
 .ux-lite-btn:active {
@@ -496,7 +576,7 @@ button[data-tf-stmt] {
    -------------------------------------------------------------------------- */
 .ux-progress-bar {
   position: relative;
-  background: var(--ux-grad);
+  background: linear-gradient(90deg, #E11D48 0%, #F59E0B 55%, #FDE047 100%);
 }
 
 .ux-score-ring-wrap {
@@ -557,11 +637,12 @@ button[data-tf-stmt] {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #10B981;
+  background: #F59E0B;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
 }
 
 /* --------------------------------------------------------------------------
-   Dynamic Island Component (Lightweight, Responsive, 4s Auto-Hide)
+   Dynamic Island Component (Tết Crimson-Gold Lacquer)
    -------------------------------------------------------------------------- */
 .ux-island-wrap {
   position: fixed;
@@ -578,10 +659,10 @@ button[data-tf-stmt] {
 
 .ux-island {
   pointer-events: auto;
-  background: #0F111A;
-  color: #F4F0E8;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.65);
+  background: #1E0710;
+  color: #FFFBEB;
+  border: 1px solid rgba(253, 224, 71, 0.34);
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.72);
   overflow: hidden;
   transition:
     border-radius 0.28s var(--ux-ease),
@@ -629,7 +710,7 @@ button[data-tf-stmt] {
   height: 3px;
   width: 100%;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(253, 224, 71, 0.16);
   overflow: hidden;
   margin-top: 9px;
 }
@@ -638,7 +719,7 @@ button[data-tf-stmt] {
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  background: linear-gradient(90deg, #34D399, #60A5FA);
+  background: linear-gradient(90deg, #FDE047, #F43F5E);
   animation: uxIslandShrink 4s linear forwards;
 }
 
@@ -657,15 +738,15 @@ button[data-tf-stmt] {
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.1);
-  color: #F4F0E8;
+  border: 1px solid rgba(253, 224, 71, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FEF3C7;
 }
 
 .ux-island-btn-primary {
-  background: #6366F1;
-  border-color: rgba(165, 180, 252, 0.35);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #FDE047, #F59E0B);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #29090D;
 }
 
 @media (max-width: 639px) {
@@ -701,7 +782,7 @@ button[data-tf-stmt] {
 
 /* --------------------------------------------------------------------------
    Global Mobile Performance Optimization (Auto-lightweight on phones <=768px)
-   Eliminates backdrop-filter GPU stutter, floating orbs & blur animations
+   Preserves luxury Tết colors while eliminating backdrop-filter GPU stutter
    -------------------------------------------------------------------------- */
 .bg-orb {
   animation: none !important;
@@ -738,30 +819,30 @@ button[data-tf-stmt] {
   .glass-panel,
   .glass-card-light,
   .ux-glass {
-    background: #FFFFFF !important;
-    box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.08) !important;
+    background: #FFFDF9 !important;
+    box-shadow: 0 3px 12px -4px rgba(127, 29, 29, 0.09) !important;
   }
 
   .dark .glass-panel,
   .dark .glass-card-light,
   .dark .ux-glass {
-    background: #14151F !important;
-    box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+    background: #1B0A11 !important;
+    box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.55) !important;
   }
 
   .glass-header {
-    background: rgba(244, 242, 238, 0.96) !important;
+    background: rgba(253, 247, 242, 0.96) !important;
   }
 
   .dark .glass-header {
-    background: rgba(9, 10, 16, 0.96) !important;
+    background: rgba(17, 5, 10, 0.96) !important;
   }
 
   .champion-card {
-    background: #FFFBEB !important;
+    background: linear-gradient(135deg, #FFFBEB 0%, #FFF1F2 100%) !important;
   }
   .dark .champion-card {
-    background: #1B1813 !important;
+    background: linear-gradient(135deg, #2D0D18 0%, #2B170B 100%) !important;
   }
 
   .glide-in,
@@ -796,16 +877,16 @@ html.lite-mode .modal-sheet {
 html.lite-mode .glass-panel,
 html.lite-mode .glass-card-light,
 html.lite-mode .ux-glass {
-  background: #FFFFFF !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+  background: #FFFDF9 !important;
+  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.08) !important;
 }
 
 html.lite-mode.dark .glass-panel,
 html.lite-mode.dark .glass-card-light,
 html.lite-mode.dark .ux-glass,
 html.lite-mode[data-theme="dark"] .card {
-  background: #14151F !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  background: #1B0A11 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5) !important;
 }
 
 html.lite-mode .ux-glow-card::before,
