@@ -120,15 +120,15 @@
       z-index: 25;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 11px;
+      gap: 4px;
+      padding: 4px 9px;
       border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1.5px solid rgba(190, 242, 100, 0.78);
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(190, 242, 100, 0.65);
       color: #ffffff;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
       cursor: pointer;
       white-space: nowrap;
       transition: transform 0.12s ease;
@@ -136,26 +136,22 @@
     .wayfinder-btn:active { transform: scale(0.94); }
     .joy-arrow {
       position: absolute;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 900;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.5);
       pointer-events: none;
       line-height: 1;
     }
-    .portrait-compass {
-      display: none;
-    }
     @media (max-width: 767px) {
-      .hud-btn { height: 34px; padding: 0 10px; font-size: 11px; }
-      .portrait-compass {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-      }
-      #toast { top: 124px !important; }
+      .hud-btn { height: 30px; padding: 0 9px; font-size: 11px; box-shadow: 0 3px 0 rgba(0,0,0,0.35); }
+      .joystick-zone { width: 96px; height: 96px; left: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+      .joystick-knob { width: 42px; height: 42px; margin-left: -21px; margin-top: -21px; }
+      .action-pad { right: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); gap: 7px; }
+      .game-btn-fert { height: 34px; padding: 0 12px; font-size: 11px; box-shadow: 0 3px 0 #701a75; }
+      .game-btn-main { min-width: 84px; height: 60px; padding: 0 12px; border-radius: 20px; font-size: 11px; box-shadow: 0 4px 0 #365314; }
+      #action-btn-icon { font-size: 20px !important; }
+      #action-btn-label { font-size: 11px !important; margin-top: 2px !important; }
+      #toast { top: 82px !important; font-size: 11px !important; padding: 6px 12px !important; }
     }
     .joystick-zone {
       position: fixed;
@@ -250,69 +246,61 @@
   <!-- Fullscreen 2D World Canvas -->
   <canvas id="game-canvas"></canvas>
 
-  <!-- Top HUD -->
-  <div class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-col gap-1.5 pointer-events-none">
-    <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-      <!-- Left: Back + Title + Stats -->
-      <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
-        <a href="../index.html?tab=game" class="hud-glass h-9 sm:h-10 px-2.5 sm:px-3 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-100 hover:bg-slate-800/90 transition-colors" title="Về tab Nông Trại Chanh">
+  <!-- Top HUD (Ultra-clean & compact on mobile, full on PC) -->
+  <div class="fixed top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 flex flex-col gap-1.5 pointer-events-none">
+    <div class="flex items-center justify-between gap-1.5 sm:gap-2 flex-wrap">
+      <!-- Row 1 Left: Back + Compact Stats -->
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <a href="../index.html?tab=game" class="hud-glass h-8 sm:h-10 px-2.5 sm:px-3 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-100 hover:bg-slate-800/90 transition-colors" title="Về tab Nông Trại Chanh">
           <span>←</span>
           <span class="hidden sm:inline">Nông Trại Ba Toi</span>
         </a>
-        <div class="hud-glass h-9 sm:h-10 px-2.5 sm:px-3 rounded-full flex items-center gap-2 sm:gap-3 text-[11px] sm:text-sm font-mono font-bold tabular-nums">
-          <span class="text-amber-300" title="Xu hiện có">💰 <span id="hud-coins">0</span></span>
-          <span class="text-lime-300" title="Chanh đã thu hoạch">🍋 <span id="hud-harvested">0</span></span>
-          <span class="text-fuchsia-300" title="Phân bón nhanh">✨ <span id="hud-fert">0</span></span>
-          <span class="text-sky-300" title="Nước trong bình">💧 <span id="hud-water">100%</span></span>
+        <div class="hud-glass h-8 sm:h-10 px-2.5 sm:px-3 rounded-full flex items-center gap-2 sm:gap-3 text-[11px] sm:text-sm font-mono font-bold tabular-nums">
+          <span class="text-amber-300" title="Xu hiện có">💰<span id="hud-coins">0</span></span>
+          <span class="text-lime-300" title="Chanh đã thu hoạch">🍋<span id="hud-harvested">0</span></span>
+          <span class="text-fuchsia-300" title="Phân bón nhanh">✨<span id="hud-fert">0</span></span>
+          <span class="text-sky-300" title="Nước trong bình">💧<span id="hud-water">100%</span></span>
         </div>
         <div id="hud-weather" class="hud-glass h-10 px-3 rounded-full hidden lg:flex items-center gap-1.5 text-xs font-bold text-sky-200">
           ☀️ Nắng đẹp
         </div>
       </div>
 
-      <!-- Right: Quick Buttons (Quiz, Shop, Quest, Đại Gia Chanh, Sound) -->
-      <div class="flex items-center gap-1.5 pointer-events-auto">
+      <!-- Right: Quick Buttons (Quiz, Shop, Quest, Đại Gia Chanh, BGM, Sound) -->
+      <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
         <button id="btn-open-quiz" type="button" class="hud-btn hud-btn-quiz">
           📚 <span class="hidden sm:inline">Ôn </span>Sử/Tin
         </button>
         <button id="btn-open-shop" type="button" class="hud-btn hud-btn-shop">
-          🏪 Shop
+          🏪 <span class="hidden sm:inline">Shop</span>
         </button>
         <button id="btn-open-quest" type="button" class="hud-btn hud-btn-quest" title="Nhiệm vụ nhận thưởng">
-          🎯 <span id="quest-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] leading-none">!</span>
+          🎯 <span id="quest-badge" class="hidden px-1 py-0.5 rounded-full bg-rose-500 text-white text-[9px] leading-none">!</span>
         </button>
         <button id="btn-open-lb" type="button" class="hud-btn hud-btn-lb" title="Bảng Xếp Hạng Đại Gia Chanh">
           🏆 <span class="hidden sm:inline">Đại Gia Chanh</span><span class="sm:hidden">BXH</span>
         </button>
-        <button id="btn-bgm" type="button" class="hud-glass hud-btn" style="width:36px;padding:0;" title="Bật/Tắt nhạc Toi Toi Tòi Tòi">
+        <button id="btn-bgm" type="button" class="hud-glass hud-btn" style="width:32px;padding:0;" title="Bật/Tắt nhạc nền">
           🎵
         </button>
-        <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:36px;padding:0;" title="Bật/Tắt âm thanh">
+        <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:32px;padding:0;" title="Bật/Tắt âm thanh">
           🔊
         </button>
       </div>
-    </div>
-
-    <!-- Portrait Direction Guide Bar (shows left/right/top/bottom map directions clearly on vertical phones!) -->
-    <div id="portrait-compass" class="portrait-compass pointer-events-auto w-full px-2 py-1 rounded-full hud-glass text-[10px] font-extrabold text-slate-200">
-      <button type="button" onclick="window.__farm.walkTo('shop')" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/35 shrink-0 cursor-pointer">⬅ 🏪 Shop</button>
-      <button type="button" onclick="window.__farm.walkTo('well')" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/35 shrink-0 cursor-pointer">↙ 💧 Giếng</button>
-      <button type="button" onclick="window.__farm.walkTo('lb')" class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-200 border border-yellow-400/35 shrink-0 cursor-pointer">⬆ 🏆 Đại Gia</button>
-      <button type="button" onclick="window.__farm.walkTo('quiz')" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 shrink-0 cursor-pointer">📚 Sử/Tin ➡</button>
     </div>
   </div>
 
   <!-- Dynamic Off-screen Edge Wayfinder Arrows Container -->
   <div id="wayfinders-layer" class="pointer-events-none fixed inset-0 z-25"></div>
 
-  <!-- Bottom Center: Seed Hotbar -->
+  <!-- Bottom Center: Seed Hotbar (PC) -->
   <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-1.5 hud-glass p-1.5 rounded-2xl">
     <div id="seed-hotbar" class="flex items-center gap-1.5"></div>
   </div>
 
-  <!-- Mobile Seed Switcher (Bottom-center on small screens, clear of joystick & buttons) -->
-  <div class="fixed left-1/2 -translate-x-1/2 z-20 md:hidden flex items-center gap-1 hud-glass p-1 rounded-full" style="bottom: calc(160px + env(safe-area-inset-bottom, 0px));">
-    <div id="seed-hotbar-mobile" class="flex items-center gap-1"></div>
+  <!-- Mobile Seed Switcher (Nestled neatly at bottom-center between Joystick and Action Pad!) -->
+  <div class="fixed left-1/2 -translate-x-1/2 z-20 md:hidden flex items-center gap-0.5 hud-glass px-1.5 py-1 rounded-full" style="bottom: calc(16px + env(safe-area-inset-bottom, 0px));">
+    <div id="seed-hotbar-mobile" class="flex items-center gap-0.5"></div>
   </div>
 
   <!-- Virtual Joystick (Bottom-Left) with clear directional arrows -->
@@ -541,47 +529,31 @@
       let modalOpen = false;
       let lbData = [];
 
-      // Catchy "Toi Toi Tòi Tòi Toi Tòi Toi Toi" Farm BGM Synth + Optional Vocal Chant!
+      // Catchy Instrumental Farm BGM (Toi – Toi – Toi – Toi – Toi – Toi – Toi – Toi beat, NO TTS voice!)
       const BGM_NOTES = [
-        // Bar 1: Toi  Toi   Tòi   Tòi   Toi   Tòi   Toi   Toi
-        { f: 523.25, b: 130.81, ly: 'Toi' },
-        { f: 523.25, b: 0,      ly: 'Toi' },
-        { f: 392.00, b: 196.00, ly: 'Tòi' },
-        { f: 392.00, b: 0,      ly: 'Tòi' },
-        { f: 523.25, b: 130.81, ly: 'Toi' },
-        { f: 392.00, b: 196.00, ly: 'Tòi' },
-        { f: 659.25, b: 164.81, ly: 'Toi' },
-        { f: 523.25, b: 196.00, ly: 'Toi!' },
-        // Bar 2: Playful upbeat turnaround
-        { f: 587.33, b: 146.83, ly: 'Toi' },
-        { f: 587.33, b: 0,      ly: 'Toi' },
-        { f: 440.00, b: 220.00, ly: 'Tòi' },
-        { f: 440.00, b: 0,      ly: 'Tòi' },
-        { f: 587.33, b: 146.83, ly: 'Toi' },
-        { f: 440.00, b: 196.00, ly: 'Tòi' },
-        { f: 523.25, b: 130.81, ly: 'Toi' },
-        { f: 523.25, b: 0,      ly: 'Toi!' }
+        // 8-beat upbeat bouncy rhythm: Toi - Toi - Toi - Toi - Toi - Toi - Toi - Toi
+        { f: 523.25, b: 130.81 },
+        { f: 523.25, b: 0      },
+        { f: 587.33, b: 196.00 },
+        { f: 659.25, b: 0      },
+        { f: 587.33, b: 130.81 },
+        { f: 523.25, b: 196.00 },
+        { f: 659.25, b: 164.81 },
+        { f: 523.25, b: 196.00 },
+        // Bar 2 cheerful farm turnaround
+        { f: 659.25, b: 146.83 },
+        { f: 659.25, b: 0      },
+        { f: 587.33, b: 220.00 },
+        { f: 523.25, b: 0      },
+        { f: 587.33, b: 146.83 },
+        { f: 659.25, b: 196.00 },
+        { f: 523.25, b: 130.81 },
+        { f: 523.25, b: 0      }
       ];
       let bgmStep = 0;
       let bgmTimer = null;
       let bgmUnlocked = false;
       let bgmBarCount = 0;
-
-      function chantToiToi() {
-        if (!state.bgm || !('speechSynthesis' in window)) return;
-        try {
-          if (window.speechSynthesis.speaking) return;
-          const utt = new SpeechSynthesisUtterance('Toi, Toi, Tòi, Tòi, Toi, Tòi, Toi, Toi!');
-          utt.lang = 'vi-VN';
-          utt.rate = 1.28;
-          utt.pitch = 1.28;
-          utt.volume = 0.72;
-          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          const viVoice = voices.find((v) => /vi/i.test(v.lang));
-          if (viVoice) utt.voice = viVoice;
-          window.speechSynthesis.speak(utt);
-        } catch {}
-      }
 
       function playBgmStep() {
         if (!state.bgm || !bgmUnlocked) return;
@@ -596,7 +568,7 @@
           const gain = audioCtx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(step.f, nowT);
-          gain.gain.setValueAtTime(0.055, nowT);
+          gain.gain.setValueAtTime(0.05, nowT);
           gain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.21);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
@@ -609,22 +581,18 @@
             const bGain = audioCtx.createGain();
             bOsc.type = 'sine';
             bOsc.frequency.setValueAtTime(step.b, nowT);
-            bGain.gain.setValueAtTime(0.045, nowT);
-            bGain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.24);
+            bGain.gain.setValueAtTime(0.04, nowT);
+            bGain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.23);
             bOsc.connect(bGain);
             bGain.connect(audioCtx.destination);
             bOsc.start(nowT);
-            bOsc.stop(nowT + 0.25);
+            bOsc.stop(nowT + 0.24);
           }
 
-          // Every 2 loops (32 steps) when not in modal, sing "Toi Toi Tòi Tòi Toi Tòi Toi Toi!"
           if (bgmStep % 32 === 0) {
             bgmBarCount++;
-            if (!modalOpen && bgmBarCount % 2 === 1) {
-              chantToiToi();
-              if (player.speechTimer <= 0) {
-                sayMeme('🎵 Toi Toi Tòi Tòi Toi Tòi Toi Toi! 🎵', 3.0);
-              }
+            if (!modalOpen && bgmBarCount % 2 === 1 && player.speechTimer <= 0) {
+              sayMeme('🎵 Toi – Toi – Toi – Toi – Toi – Toi – Toi – Toi! 🎵', 3.0);
             }
           }
           bgmStep++;
@@ -633,12 +601,11 @@
 
       function startBgmLoop() {
         if (bgmTimer) return;
-        bgmTimer = setInterval(playBgmStep, 260);
+        bgmTimer = setInterval(playBgmStep, 250);
       }
 
       function stopBgmLoop() {
         if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
       }
 
       function unlockAudioOnce() {
@@ -990,7 +957,7 @@
             const locked = state.totalEarned < s.unlockTotal;
             const active = state.selectedSeed === s.id;
             return `
-              <button type="button" onclick="window.__farm.selectSeed('${s.id}')" class="w-9 h-9 rounded-full flex items-center justify-center text-base border transition-all cursor-pointer ${
+              <button type="button" onclick="window.__farm.selectSeed('${s.id}')" class="w-7 h-7 rounded-full flex items-center justify-center text-sm border transition-all cursor-pointer ${
                 active ? 'bg-lime-500/35 border-lime-400 scale-105' : locked ? 'opacity-40 border-transparent' : 'border-transparent hover:bg-white/10'
               }" title="${s.name} (${s.cost} xu)">
                 ${locked ? '🔒' : s.icon}
@@ -2333,9 +2300,9 @@
           if (lastWayfinderHtml !== '') { layer.innerHTML = ''; lastWayfinderHtml = ''; }
           return;
         }
-        const padX = 10;
-        const topSafe = viewW < 768 ? 108 : 66;
-        const botSafe = viewW < 768 ? 198 : 96;
+        const padX = 8;
+        const topSafe = viewW < 768 ? 78 : 66;
+        const botSafe = viewW < 768 ? 128 : 96;
         const items = [];
         for (const st of STATIONS) {
           const sx = (st.x - camX) * scale;
@@ -2872,9 +2839,8 @@
         state.bgm = !state.bgm;
         if (state.bgm) {
           startBgmLoop();
-          chantToiToi();
-          sayMeme('🎵 Toi Toi Tòi Tòi Toi Tòi Toi Toi! 🎵', 3.2);
-          showToast('🎵 Đã bật nhạc: Toi Toi Tòi Tòi Toi Tòi Toi Toi!');
+          sayMeme('🎵 Toi – Toi – Toi – Toi – Toi – Toi – Toi – Toi! 🎵', 3.0);
+          showToast('🎵 Đã bật nhạc nền!');
         } else {
           stopBgmLoop();
           showToast('🔇 Đã tắt nhạc nền');
