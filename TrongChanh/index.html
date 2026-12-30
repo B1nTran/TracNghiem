@@ -280,10 +280,7 @@
         <button id="btn-open-lb" type="button" class="hud-btn hud-btn-lb" title="Bảng Xếp Hạng Đại Gia Chanh">
           🏆 <span class="hidden sm:inline">Đại Gia Chanh</span><span class="sm:hidden">BXH</span>
         </button>
-        <button id="btn-bgm" type="button" class="hud-glass hud-btn" style="width:32px;padding:0;" title="Bật/Tắt nhạc nền">
-          🎵
-        </button>
-        <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:32px;padding:0;" title="Bật/Tắt âm thanh">
+        <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:32px;padding:0;" title="Bật/Tắt âm thanh chạm">
           🔊
         </button>
       </div>
@@ -404,7 +401,6 @@
           quizProgress: { lichsu: {}, tinhoc: {} },
           selectedSeed: 'ta',
           sound: true,
-          bgm: true,
           claimedQuests: [],
           upgrades: {
             speed: 1,         // 1..5
@@ -528,97 +524,6 @@
       let audioCtx = null;
       let modalOpen = false;
       let lbData = [];
-
-      // Catchy Instrumental Farm BGM (Toi – Toi – Toi – Toi – Toi – Toi – Toi – Toi beat, NO TTS voice!)
-      const BGM_NOTES = [
-        // 8-beat upbeat bouncy rhythm: Toi - Toi - Toi - Toi - Toi - Toi - Toi - Toi
-        { f: 523.25, b: 130.81 },
-        { f: 523.25, b: 0      },
-        { f: 587.33, b: 196.00 },
-        { f: 659.25, b: 0      },
-        { f: 587.33, b: 130.81 },
-        { f: 523.25, b: 196.00 },
-        { f: 659.25, b: 164.81 },
-        { f: 523.25, b: 196.00 },
-        // Bar 2 cheerful farm turnaround
-        { f: 659.25, b: 146.83 },
-        { f: 659.25, b: 0      },
-        { f: 587.33, b: 220.00 },
-        { f: 523.25, b: 0      },
-        { f: 587.33, b: 146.83 },
-        { f: 659.25, b: 196.00 },
-        { f: 523.25, b: 130.81 },
-        { f: 523.25, b: 0      }
-      ];
-      let bgmStep = 0;
-      let bgmTimer = null;
-      let bgmUnlocked = false;
-      let bgmBarCount = 0;
-
-      function playBgmStep() {
-        if (!state.bgm || !bgmUnlocked) return;
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const nowT = audioCtx.currentTime;
-          const step = BGM_NOTES[bgmStep % BGM_NOTES.length];
-
-          // Lead bouncy marimba/chiptune note
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(step.f, nowT);
-          gain.gain.setValueAtTime(0.05, nowT);
-          gain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.21);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(nowT);
-          osc.stop(nowT + 0.22);
-
-          // Bouncy bass note
-          if (step.b > 0) {
-            const bOsc = audioCtx.createOscillator();
-            const bGain = audioCtx.createGain();
-            bOsc.type = 'sine';
-            bOsc.frequency.setValueAtTime(step.b, nowT);
-            bGain.gain.setValueAtTime(0.04, nowT);
-            bGain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.23);
-            bOsc.connect(bGain);
-            bGain.connect(audioCtx.destination);
-            bOsc.start(nowT);
-            bOsc.stop(nowT + 0.24);
-          }
-
-          if (bgmStep % 32 === 0) {
-            bgmBarCount++;
-            if (!modalOpen && bgmBarCount % 2 === 1 && player.speechTimer <= 0) {
-              sayMeme('🎵 Toi – Toi – Toi – Toi – Toi – Toi – Toi – Toi! 🎵', 3.0);
-            }
-          }
-          bgmStep++;
-        } catch {}
-      }
-
-      function startBgmLoop() {
-        if (bgmTimer) return;
-        bgmTimer = setInterval(playBgmStep, 250);
-      }
-
-      function stopBgmLoop() {
-        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-      }
-
-      function unlockAudioOnce() {
-        if (bgmUnlocked) return;
-        bgmUnlocked = true;
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-        } catch {}
-        if (state.bgm) startBgmLoop();
-      }
-      window.addEventListener('pointerdown', unlockAudioOnce, { once: true });
-      window.addEventListener('keydown', unlockAudioOnce, { once: true });
 
       function playTone(freq, dur = 0.08, type = 'sine', vol = 0.06) {
         if (!state.sound) return;
@@ -918,11 +823,6 @@
         document.getElementById('hud-water').textContent = `${Math.round(state.water)}%`;
         document.getElementById('hud-weather').textContent = currentWeather.label;
         document.getElementById('btn-sound').textContent = state.sound ? '🔊' : '🔇';
-        const bgmBtn = document.getElementById('btn-bgm');
-        if (bgmBtn) {
-          bgmBtn.textContent = state.bgm ? '🎵' : '🔇';
-          bgmBtn.style.opacity = state.bgm ? '1' : '0.55';
-        }
 
         // Update quest claimable badge
         const claimable = QUESTS.filter((q) => !(state.claimedQuests || []).includes(q.id) && q.getVal(state) >= q.target).length;
@@ -2834,20 +2734,6 @@
       document.getElementById('btn-open-quiz').addEventListener('click', openQuizPickerModal);
       document.getElementById('btn-open-quest').addEventListener('click', openQuestModal);
       document.getElementById('btn-open-lb').addEventListener('click', openLbModal);
-      document.getElementById('btn-bgm').addEventListener('click', () => {
-        bgmUnlocked = true;
-        state.bgm = !state.bgm;
-        if (state.bgm) {
-          startBgmLoop();
-          sayMeme('🎵 Toi – Toi – Toi – Toi – Toi – Toi – Toi – Toi! 🎵', 3.0);
-          showToast('🎵 Đã bật nhạc nền!');
-        } else {
-          stopBgmLoop();
-          showToast('🔇 Đã tắt nhạc nền');
-        }
-        saveState();
-        renderHud();
-      });
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.sound = !state.sound;
         saveState();
