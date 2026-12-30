@@ -298,11 +298,15 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="inline-flex p-1 rounded-full bg-white/5 border border-white/10">
-          <button id="tab-tinhoc" onclick="switchSubject('tinhoc')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Tin Học</button>
-          <button id="tab-tinhoc15" onclick="switchSubject('tinhoc15')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">15 Phút</button>
-          <button id="tab-lichsu" onclick="switchSubject('lichsu')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Lịch Sử</button>
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div class="inline-flex items-center p-1 rounded-full bg-white/5 border border-white/10 overflow-x-auto max-w-[55vw] sm:max-w-none whitespace-nowrap">
+          <button id="tab-tinhoc" onclick="switchSubject('tinhoc')" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Tin Học</button>
+          <button id="tab-tinhoc15" onclick="switchSubject('tinhoc15')" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">15 Phút</button>
+          <button id="tab-lichsu" onclick="switchSubject('lichsu')" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Lịch Sử</button>
+          <button id="tab-gdqp" onclick="switchSubject('gdqp')" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">GDQP</button>
+          <button id="tab-congnghe" onclick="switchSubject('congnghe')" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Công Nghệ</button>
+          <button id="tab-hoahoc" onclick="switchSubject('hoahoc')" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-colors">Hóa Học</button>
+          <a href="../TrongChanh/admin.html" class="shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold text-lime-300 hover:text-lime-200 transition-colors">🍋 Đại Gia Chanh</a>
         </div>
         <button onclick="triggerConfetti()" title="Bắn pháo hoa ăn mừng" class="btn btn-amber px-2.5 sm:px-3.5 py-1.5 text-xs">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
@@ -535,6 +539,30 @@
         unit: "câu",
         apiUrl: "https://textdb.dev/api/data/tracnghiem-lichsu12-hk1-v2-4a7d2c9e5f1b8630",
         webHref: "../LichSu/index.html"
+      },
+      gdqp: {
+        name: "GDQP&AN 12",
+        csvPrefix: "BangDiem_GDQP12",
+        maxTotal: 40,
+        unit: "câu",
+        apiUrl: "https://textdb.dev/api/data/tracnghiem-gdqp12-hk1-v1-7c9e2a4b8d1f6035",
+        webHref: "../GDQP/index.html"
+      },
+      congnghe: {
+        name: "Công Nghệ 12",
+        csvPrefix: "BangDiem_CongNghe12",
+        maxTotal: 80,
+        unit: "ý",
+        apiUrl: "https://textdb.dev/api/data/tracnghiem-congnghe12-hk1-v1-9e4b7d2a6c1f8350",
+        webHref: "../CongNghe/index.html"
+      },
+      hoahoc: {
+        name: "Hóa Học 12",
+        csvPrefix: "BangDiem_HoaHoc12",
+        maxTotal: 100,
+        unit: "ý",
+        apiUrl: "https://textdb.dev/api/data/tracnghiem-hoahoc12-hk1-v1-3f8a5c2e9b1d7406",
+        webHref: "../HoaHoc/index.html"
       }
     };
 
@@ -564,12 +592,12 @@
         inp.max = String(sub.maxTotal);
         inp.placeholder = String(sub.maxTotal);
       }
-      ["tinhoc", "tinhoc15", "lichsu"].forEach((k) => {
+      ["tinhoc", "tinhoc15", "lichsu", "gdqp", "congnghe", "hoahoc"].forEach((k) => {
         const btn = document.getElementById(`tab-${k}`);
         if (!btn) return;
         btn.className = k === activeSubjectKey
-          ? "px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-white text-zinc-950 shadow-sm transition-colors"
-          : "px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-colors";
+          ? "shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-white text-zinc-950 shadow-sm transition-colors"
+          : "shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-colors";
       });
     }
 

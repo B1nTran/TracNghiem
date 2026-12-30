@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Pro — BXH Đại Gia Chanh (Nông Trại Ba Toi)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+      --orb-1: rgba(132, 204, 22, 0.24);
+      --orb-2: rgba(250, 204, 21, 0.16);
+      --orb-3: rgba(16, 185, 129, 0.14);
+      --grid-line: rgba(255, 255, 255, 0.045);
+    }
+    html, body { overflow-x: clip; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #07070A;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    #arch-grid {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+    }
+    #ambient-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+    .bg-orb { position: absolute; border-radius: 9999px; will-change: transform; }
+    .orb-1 {
+      width: 58vw; height: 58vw; max-width: 780px; max-height: 780px; top: -16%; left: -12%;
+      background: radial-gradient(circle at center, var(--orb-1) 0%, transparent 68%);
+    }
+    .orb-2 {
+      width: 52vw; height: 52vw; max-width: 720px; max-height: 720px; top: 20%; right: -14%;
+      background: radial-gradient(circle at center, var(--orb-2) 0%, transparent 68%);
+    }
+    .orb-3 {
+      width: 56vw; height: 56vw; max-width: 760px; max-height: 760px; bottom: -22%; left: 22%;
+      background: radial-gradient(circle at center, var(--orb-3) 0%, transparent 68%);
+    }
+    .glass-panel {
+      background: rgba(14, 15, 20, 0.78);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 16px 44px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-header {
+      background: rgba(7, 7, 10, 0.8);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+      border-radius: 9999px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
+      user-select: none; touch-action: manipulation; transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #FFFFFF; color: #09090B; border: 1px solid rgba(255,255,255,0.92); }
+    .btn-primary:hover { background: #F4F4F5; }
+    .btn-glass { background: rgba(255,255,255,0.06); color: #f4f4f5; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-glass:hover { background: rgba(255,255,255,0.12); }
+    .btn-amber { background: rgba(245,158,11,0.12); color: #fde68a; border: 1px solid rgba(251,191,36,0.4); }
+    .btn-amber:hover { background: rgba(245,158,11,0.22); }
+    .btn-soft { background: rgba(132,204,22,0.15); color: #d9f99d; border: 1px solid rgba(163,230,53,0.4); }
+    .btn-soft:hover { background: rgba(132,204,22,0.25); }
+    .btn-emerald { background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.38); }
+    .btn-emerald:hover { background: rgba(16,185,129,0.22); }
+    .btn-danger { background: rgba(255,30,86,0.15); color: #fda4af; border: 1px solid rgba(255,30,86,0.5); }
+    .btn-danger:hover { background: rgba(255,30,86,0.25); color: #fff1f2; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-lime-500 selection:text-slate-950 pb-12 antialiased">
+  <div id="arch-grid" aria-hidden="true"></div>
+  <div id="ambient-bg" aria-hidden="true">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+  </div>
+
+  <!-- IP & SECURITY GATE OVERLAY (same IP & PIN as TinHoc/admin.html) -->
+  <div id="security-gate" class="fixed inset-0 z-50 bg-[#07070A]/92 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-5">
+      <div class="w-14 h-14 rounded-2xl bg-lime-500/15 border border-lime-400/35 text-2xl flex items-center justify-center mx-auto">
+        🍋
+      </div>
+      <div>
+        <h2 class="text-xl font-bold text-white tracking-tight">Admin — Đại Gia Chanh</h2>
+        <p class="text-xs text-slate-400 mt-1">Đang kiểm tra địa chỉ IP bảo mật của Admin...</p>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-black/40 border border-white/10 text-xs text-left space-y-1.5">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>IP Cho Phép:</span>
+          <span class="mono font-bold text-emerald-400">14.191.227.99</span>
+        </div>
+        <div class="flex items-center justify-between text-slate-400">
+          <span>IP Của Bạn:</span>
+          <span id="detected-ip" class="mono font-bold text-amber-300">Đang quét...</span>
+        </div>
+      </div>
+
+      <div id="ip-verdict" class="text-xs font-semibold text-slate-400">Vui lòng đợi 1 giây...</div>
+
+      <div id="pin-login-box" class="pt-3 border-t border-white/10 hidden space-y-3">
+        <p class="text-[11px] text-slate-400">Nếu bạn đổi mạng (4G/Wi-Fi khác), nhập mã PIN bí mật để mở khóa:</p>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="admin-pin-input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Mã xác nhận"
+            style="-webkit-text-security: disc;"
+            onkeydown="if(event.key==='Enter') verifyPin()"
+            class="flex-1 h-10 px-4 rounded-full bg-black/50 border border-white/15 text-sm text-center text-white focus:outline-none focus:border-lime-400"
+          />
+          <button onclick="verifyPin()" class="btn btn-primary px-5 h-10 text-xs">Mở Khóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="border-b border-white/10 glass-header sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-lime-400 to-emerald-500 text-slate-950 flex items-center justify-center font-black text-base shadow-lg shrink-0">
+          🍋
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white truncate">Đại Gia Chanh • Admin Pro</h1>
+            <span class="hidden sm:inline-flex px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-lime-500/15 text-lime-300 border border-lime-400/30 shrink-0">Nông Trại Ba Toi</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Quản lý BXH Đại Gia Chanh • Thêm / Sửa / Xóa / Sao lưu JSON</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="../TinHoc/admin.html" class="btn btn-glass px-3 py-1.5 text-xs">
+          <span>Admin Các Môn</span>
+        </a>
+        <button onclick="loadData(true)" class="btn btn-glass px-3 py-1.5 text-xs">
+          <span id="refresh-label">🔄 Tải Lại</span>
+        </button>
+        <a href="./index.html" target="_blank" class="btn btn-primary px-3.5 py-1.5 text-xs">
+          <span>Vào Game 🍋</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-5">
+    <!-- Top 1-2-3 Podium -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="podium-section"></div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Tổng Nông Dân</div>
+        <div id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-1 mono">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">người trên BXH</div>
+      </div>
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Top 1 Tổng Xu</div>
+        <div id="stat-max-coins" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-1 mono">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5 truncate" id="stat-top-name">Chưa có</div>
+      </div>
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-lime-400 uppercase tracking-wider">Tổng Chanh Thu Hoạch</div>
+        <div id="stat-total-lemons" class="text-2xl sm:text-3xl font-extrabold text-lime-300 mt-1 mono">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">quả chanh toàn server</div>
+      </div>
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Tổng Câu Sử / Tin</div>
+        <div id="stat-total-quiz" class="text-2xl sm:text-3xl font-extrabold text-emerald-300 mt-1 mono">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">câu đã giải đúng</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="glass-panel p-3.5 sm:p-4 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex-1 max-w-md">
+        <input
+          type="text"
+          id="search-input"
+          oninput="applyFilter()"
+          placeholder="🔍 Tìm theo tên nông dân..."
+          class="w-full h-10 px-4 rounded-full bg-black/45 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-lime-400"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+        <button onclick="openAddModal()" class="btn btn-soft px-3.5 py-2 text-xs">➕ Thêm Người Chơi</button>
+        <button onclick="dedupeByName()" class="btn btn-amber px-3.5 py-2 text-xs">🔀 Gộp Trùng Tên</button>
+        <button onclick="exportCSV()" class="btn btn-emerald px-3.5 py-2 text-xs">📥 Xuất CSV</button>
+        <button onclick="exportJSON()" class="btn btn-glass px-3.5 py-2 text-xs">Sao lưu JSON</button>
+        <button onclick="document.getElementById('import-json-input').click()" class="btn btn-glass px-3.5 py-2 text-xs">Khôi phục JSON</button>
+        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+        <button onclick="clearAllData()" class="btn btn-danger px-3.5 py-2 text-xs">🗑️ Xóa Sạch</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="glass-panel rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-sm sm:text-base font-bold text-white">Danh Sách BXH Đại Gia Chanh</h2>
+          <span id="filtered-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200">0 mục</span>
+        </div>
+        <div class="text-xs text-slate-400 flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
+          <span id="status-text">Đang đồng bộ...</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left">
+          <thead class="bg-white/[0.03] uppercase text-[11px] font-bold tracking-wider text-slate-400 border-b border-white/10">
+            <tr>
+              <th class="px-3 sm:px-4 py-3 w-16">Hạng</th>
+              <th class="px-3 sm:px-4 py-3">Tên Nông Dân</th>
+              <th class="px-3 sm:px-4 py-3 text-right">Tổng Xu 💰</th>
+              <th class="px-3 sm:px-4 py-3 text-right">Chanh 🍋</th>
+              <th class="px-3 sm:px-4 py-3 text-right hidden sm:table-cell">Câu Sử/Tin 📚</th>
+              <th class="px-3 sm:px-4 py-3 text-right hidden md:table-cell">Cập Nhật</th>
+              <th class="px-3 sm:px-4 py-3 text-center">Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-white/[0.06] font-medium">
+            <tr>
+              <td colspan="7" class="px-4 py-12 text-center text-slate-500">Đang kết nối cơ sở dữ liệu...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Edit / Add Modal -->
+  <div id="edit-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onmousedown="if (event.target === this) closeModal()">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-white">Chỉnh Sửa Nông Dân</h3>
+        <button onclick="closeModal()" class="btn btn-glass w-8 h-8 text-xs">✕</button>
+      </div>
+      <input type="hidden" id="edit-idx" value="-1" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Tên Hiển Thị</label>
+          <input type="text" id="modal-name" class="w-full h-10 px-3.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-lime-400" placeholder="Ba Toi VIP" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Tổng Xu 💰</label>
+            <input type="number" id="modal-coins" min="0" class="w-full h-10 px-3 rounded-xl bg-black/50 border border-white/15 text-sm mono text-white focus:outline-none focus:border-lime-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Số Chanh 🍋</label>
+            <input type="number" id="modal-lemons" min="0" class="w-full h-10 px-3 rounded-xl bg-black/50 border border-white/15 text-sm mono text-white focus:outline-none focus:border-lime-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Câu Sử/Tin 📚</label>
+            <input type="number" id="modal-quiz" min="0" class="w-full h-10 px-3 rounded-xl bg-black/50 border border-white/15 text-sm mono text-white focus:outline-none focus:border-lime-400" />
+          </div>
+        </div>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeModal()" class="btn btn-glass px-4 py-2 text-xs">Hủy</button>
+        <button onclick="saveModalEntry()" class="btn btn-primary px-5 py-2 text-xs">Lưu Lên Server</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALLOWED_IP = "14.191.227.99";
+    const PIN_SALT = "b1n-adm-v2-salt-7e91d4a8c3";
+    const PIN_ITERATIONS = 150000;
+    const PIN_HASH_HEX = "a8f4d591110aa35a6580b0cd052861e19c4f8de189edb657e98c3f5612d136fb";
+    const LB_API = "https://textdb.dev/api/data/tracnghiem-vuonchanh12-v1-5a9c2e7b4d1f8063";
+
+    let entries = [];
+    let filtered = [];
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function derivePinHex(pin) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: enc.encode(PIN_SALT), iterations: PIN_ITERATIONS, hash: "SHA-256" },
+        keyMaterial,
+        256
+      );
+      return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function timingSafeEqual(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+      return diff === 0;
+    }
+
+    async function checkSecurity() {
+      if (sessionStorage.getItem("admin_authenticated") === "true") {
+        unlockAdmin();
+        return;
+      }
+      const ipEl = document.getElementById("detected-ip");
+      const verdictEl = document.getElementById("ip-verdict");
+      const pinBox = document.getElementById("pin-login-box");
+      try {
+        const res = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
+        const data = await res.json();
+        const userIp = String(data.ip || "").trim();
+        ipEl.textContent = userIp;
+        if (userIp === ALLOWED_IP) {
+          verdictEl.innerHTML = '<span class="text-emerald-400 font-bold">✓ Xác nhận IP Admin chính xác! Đang mở...</span>';
+          setTimeout(unlockAdmin, 500);
+        } else {
+          verdictEl.innerHTML = `<span class="text-rose-400 font-bold">✗ IP này không phải của Admin (${ALLOWED_IP}).</span>`;
+          pinBox.classList.remove("hidden");
+        }
+      } catch {
+        ipEl.textContent = "Không lấy được IP";
+        verdictEl.innerHTML = '<span class="text-amber-400 font-bold">Nhập mã PIN Admin để mở khóa:</span>';
+        pinBox.classList.remove("hidden");
+      }
+    }
+
+    async function verifyPin() {
+      const pin = document.getElementById("admin-pin-input")?.value.trim() || "";
+      if (!pin) return;
+      try {
+        const hashHex = await derivePinHex(pin);
+        if (timingSafeEqual(hashHex, PIN_HASH_HEX)) {
+          sessionStorage.setItem("admin_authenticated", "true");
+          unlockAdmin();
+          if (typeof confetti === "function") confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+        } else {
+          alert("Mã PIN không đúng! Chỉ Admin mới được truy cập.");
+        }
+      } catch {
+        alert("Trình duyệt cần chạy trên HTTPS hoặc localhost để xác thực mã PIN.");
+      }
+    }
+
+    function unlockAdmin() {
+      document.getElementById("security-gate")?.classList.add("hidden");
+      loadData();
+    }
+
+    function sortEntries() {
+      entries.sort((a, b) => (Number(b.totalEarned) || 0) - (Number(a.totalEarned) || 0));
+    }
+
+    async function loadData(manual = false) {
+      const st = document.getElementById("status-text");
+      st.textContent = "Đang tải...";
+      try {
+        const res = await fetch(LB_API, { method: "GET", cache: "no-store" });
+        const text = await res.text();
+        let parsed = text && text.trim() ? JSON.parse(text) : {};
+        if (typeof parsed === "string") parsed = JSON.parse(parsed);
+        if (parsed && Array.isArray(parsed.entries)) entries = parsed.entries;
+        else if (Array.isArray(parsed)) entries = parsed;
+        else entries = [];
+        sortEntries();
+        applyFilter();
+        renderStatsAndPodium();
+        st.textContent = "Cập nhật lúc: " + new Date().toLocaleTimeString("vi-VN");
+        if (manual && typeof confetti === "function") confetti({ particleCount: 55, spread: 60, origin: { y: 0.6 } });
+      } catch (e) {
+        st.textContent = "Lỗi kết nối: " + e.message;
+      }
+    }
+
+    async function pushToServer(msg) {
+      const st = document.getElementById("status-text");
+      st.textContent = "Đang lưu...";
+      sortEntries();
+      const res = await fetch(LB_API, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ entries, updatedAt: Date.now() })
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      applyFilter();
+      renderStatsAndPodium();
+      st.textContent = (msg || "Đã lưu") + " • " + new Date().toLocaleTimeString("vi-VN");
+    }
+
+    function renderStatsAndPodium() {
+      document.getElementById("stat-total").textContent = entries.length;
+      const top = entries[0];
+      document.getElementById("stat-max-coins").textContent = top ? Number(top.totalEarned || 0).toLocaleString("vi-VN") : "0";
+      document.getElementById("stat-top-name").textContent = top ? top.name : "Chưa có";
+      const totalLemons = entries.reduce((s, e) => s + (Number(e.harvested) || 0), 0);
+      const totalQuiz = entries.reduce((s, e) => s + (Number(e.quizSolved) || 0), 0);
+      document.getElementById("stat-total-lemons").textContent = totalLemons.toLocaleString("vi-VN");
+      document.getElementById("stat-total-quiz").textContent = totalQuiz.toLocaleString("vi-VN");
+
+      const podium = document.getElementById("podium-section");
+      const medals = [
+        { rank: "TOP 1 👑", border: "border-amber-400/50 bg-amber-500/10", text: "text-amber-300" },
+        { rank: "TOP 2 🥈", border: "border-slate-300/35 bg-white/[0.04]", text: "text-slate-200" },
+        { rank: "TOP 3 🥉", border: "border-orange-400/40 bg-orange-500/10", text: "text-orange-300" }
+      ];
+      podium.innerHTML = [0, 1, 2].map((i) => {
+        const e = entries[i];
+        const m = medals[i];
+        return `
+          <div class="glass-panel p-4 rounded-2xl border ${m.border} space-y-1.5">
+            <div class="text-xs font-black ${m.text}">${m.rank}</div>
+            <div class="text-lg font-black text-white truncate">${e ? esc(e.name) : "Trống"}</div>
+            <div class="text-xs mono text-slate-300">
+              ${e ? `💰 ${Number(e.totalEarned || 0).toLocaleString("vi-VN")} • 🍋 ${Number(e.harvested || 0)} • 📚 ${Number(e.quizSolved || 0)}` : "Chưa có dữ liệu"}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyFilter() {
+      const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      filtered = entries.map((e, idx) => ({ e, idx })).filter(({ e }) => !q || String(e.name || "").toLowerCase().includes(q));
+      document.getElementById("filtered-count").textContent = `${filtered.length} mục`;
+      const tbody = document.getElementById("table-body");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-slate-500">Không có dữ liệu phù hợp.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(({ e, idx }) => `
+        <tr class="hover:bg-white/[0.03] transition-colors">
+          <td class="px-3 sm:px-4 py-3 font-black mono ${idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-orange-300' : 'text-slate-500'}">#${idx + 1}</td>
+          <td class="px-3 sm:px-4 py-3 font-bold text-white">${esc(e.name || "Ẩn danh")}</td>
+          <td class="px-3 sm:px-4 py-3 text-right mono font-bold text-amber-300">${Number(e.totalEarned || 0).toLocaleString("vi-VN")}</td>
+          <td class="px-3 sm:px-4 py-3 text-right mono text-lime-300">${Number(e.harvested || 0).toLocaleString("vi-VN")}</td>
+          <td class="px-3 sm:px-4 py-3 text-right mono text-emerald-300 hidden sm:table-cell">${Number(e.quizSolved || 0)}</td>
+          <td class="px-3 sm:px-4 py-3 text-right text-slate-400 text-xs hidden md:table-cell">${e.updatedAt ? new Date(e.updatedAt).toLocaleString("vi-VN") : "—"}</td>
+          <td class="px-3 sm:px-4 py-3 text-center">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openEditModal(${idx})" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white cursor-pointer">Sửa</button>
+              <button onclick="deleteEntry(${idx})" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 cursor-pointer">Xóa</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openAddModal() {
+      document.getElementById("modal-title").textContent = "Thêm Người Chơi Mới";
+      document.getElementById("edit-idx").value = "-1";
+      document.getElementById("modal-name").value = "";
+      document.getElementById("modal-coins").value = "1000";
+      document.getElementById("modal-lemons").value = "10";
+      document.getElementById("modal-quiz").value = "5";
+      const m = document.getElementById("edit-modal");
+      m.classList.remove("hidden"); m.classList.add("flex");
+    }
+
+    function openEditModal(idx) {
+      const e = entries[idx];
+      if (!e) return;
+      document.getElementById("modal-title").textContent = "Chỉnh Sửa: " + e.name;
+      document.getElementById("edit-idx").value = String(idx);
+      document.getElementById("modal-name").value = e.name || "";
+      document.getElementById("modal-coins").value = Number(e.totalEarned || 0);
+      document.getElementById("modal-lemons").value = Number(e.harvested || 0);
+      document.getElementById("modal-quiz").value = Number(e.quizSolved || 0);
+      const m = document.getElementById("edit-modal");
+      m.classList.remove("hidden"); m.classList.add("flex");
+    }
+
+    function closeModal() {
+      const m = document.getElementById("edit-modal");
+      m.classList.add("hidden"); m.classList.remove("flex");
+    }
+
+    async function saveModalEntry() {
+      const idx = Number(document.getElementById("edit-idx").value);
+      const name = document.getElementById("modal-name").value.trim();
+      if (!name) return alert("Vui lòng nhập tên!");
+      const obj = {
+        name,
+        totalEarned: Math.max(0, Number(document.getElementById("modal-coins").value) || 0),
+        harvested: Math.max(0, Number(document.getElementById("modal-lemons").value) || 0),
+        quizSolved: Math.max(0, Number(document.getElementById("modal-quiz").value) || 0),
+        updatedAt: Date.now()
+      };
+      if (idx >= 0 && entries[idx]) entries[idx] = obj;
+      else entries.push(obj);
+      closeModal();
+      try { await pushToServer("Đã lưu thông tin"); } catch (e) { alert("Lỗi lưu: " + e.message); }
+    }
+
+    async function deleteEntry(idx) {
+      const e = entries[idx];
+      if (!e || !confirm(`Xóa "${e.name}" khỏi BXH Đại Gia Chanh?`)) return;
+      entries.splice(idx, 1);
+      try { await pushToServer("Đã xóa"); } catch (err) { alert("Lỗi xóa: " + err.message); }
+    }
+
+    async function dedupeByName() {
+      const map = new Map();
+      for (const e of entries) {
+        const k = String(e.name || "").trim().toLowerCase();
+        if (!map.has(k) || (Number(e.totalEarned) || 0) > (Number(map.get(k).totalEarned) || 0)) {
+          map.set(k, e);
+        }
+      }
+      entries = Array.from(map.values());
+      try { await pushToServer("Đã gộp trùng tên"); } catch (err) { alert("Lỗi: " + err.message); }
+    }
+
+    async function clearAllData() {
+      if (!confirm("CẢNH BÁO: Xóa SẠCH toàn bộ BXH Đại Gia Chanh?")) return;
+      entries = [];
+      try { await pushToServer("Đã xóa sạch BXH"); } catch (err) { alert("Lỗi: " + err.message); }
+    }
+
+    function exportCSV() {
+      const rows = [["Hang", "Ten", "TongXu", "SoChanh", "CauSuTin", "CapNhat"]];
+      entries.forEach((e, i) => rows.push([i + 1, `"${String(e.name || "").replace(/"/g, '""')}"`, e.totalEarned || 0, e.harvested || 0, e.quizSolved || 0, e.updatedAt ? new Date(e.updatedAt).toISOString() : ""]));
+      const blob = new Blob(["\uFEFF" + rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `BXH_DaiGiaChanh_${Date.now()}.csv`;
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ entries, exportedAt: Date.now() }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Backup_DaiGiaChanh_${Date.now()}.json`;
+      a.click();
+    }
+
+    async function importJSON(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.entries) ? parsed.entries : null);
+        if (!arr) return alert("File JSON không hợp lệ!");
+        entries = arr;
+        await pushToServer("Đã khôi phục JSON");
+      } catch (err) {
+        alert("Lỗi đọc file: " + err.message);
+      } finally {
+        ev.target.value = "";
+      }
+    }
+
+    checkSecurity();
+  </script>
+</body>
+</html>
