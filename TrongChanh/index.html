@@ -1016,12 +1016,14 @@
       if (!state.quizProgress.lichsu) state.quizProgress.lichsu = {};
       if (!state.quizProgress.tinhoc) state.quizProgress.tinhoc = {};
       const quizTfDraft = {};
-      let quizTypeFilter = 'all';   // 'all' | 'unanswered' | 'wrong' | 'mcq' | 'tf'
+      const quizMcqDraft = {};
+      let quizSubmitted = false;
+      let quizLastResult = null;
+      let quizTypeFilter = 'all';   // 'all' | 'unanswered' | 'wrong' | 'correct' | 'mcq' | 'tf'
       let quizLessonFilter = 'all'; // 'all' | lessonId
       let quizSearchQuery = '';
       let quizShuffledOrder = null; // array of question ids when shuffled or sprint
       let quizSprintMode = false;   // 10-question x2 coin sprint!
-      let quizSprintBonusPaid = false;
       let quizShowNavGrid = false;
       let quizTimerSec = 0;
       let quizTimerInterval = null;
@@ -1096,7 +1098,7 @@
                 </div>
                 <h2 class="text-xl sm:text-2xl font-black text-white mt-1.5 tracking-tight">Chọn môn ôn tập kiếm Xu</h2>
                 <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
-                  Chuẩn 100% đề cương Khối 12 • Tự động lưu tiến độ &amp; câu hay sai • Đúng mỗi câu <strong class="text-amber-300">+80 💰 &amp; +1 ✨</strong> (Thi nhanh 10 câu <strong class="text-lime-300">×2 Xu!</strong>)
+                  Làm bài → bấm <strong class="text-lime-300">📩 Nộp bài</strong> để xem <strong class="text-amber-300">Hạng BXH Đại Gia Chanh</strong>, nhận <strong class="text-lime-300">Chanh 🍋 + Xu 💰 + Phân bón ✨</strong>, xem đáp án sai &amp; học lại câu sai ngay trong bảng!
                 </p>
               </div>
               <button onclick="window.__farm.closeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0 font-bold">✕</button>
@@ -1208,9 +1210,17 @@
         return all;
       }
 
+      function isDraftAnswered(q) {
+        if (q.type === 'tf') {
+          const d = quizTfDraft[q.id];
+          return d && (q.statements || []).every((s) => typeof d[s.key] === 'boolean');
+        }
+        return typeof quizMcqDraft[q.id] === 'string' && quizMcqDraft[q.id].length > 0;
+      }
+
       function renderQuizCardHtml(q, displayIdx, subj) {
         const doneMap = state.quizProgress[subj] || {};
-        const record = doneMap[q.id];
+        const record = quizSubmitted ? doneMap[q.id] : null;
 
         if (q.type === 'tf') {
           const draft = quizTfDraft[q.id] || {};
@@ -1220,6 +1230,7 @@
                 <div class="flex items-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-500/30 text-indigo-200 border border-indigo-400/35">Câu ${displayIdx + 1}</span>
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-200">Đúng / Sai (4 ý)</span>
+                  ${record ? `<span class="text-[11px] font-extrabold ${record.ok ? 'text-emerald-300' : 'text-rose-300'}">${record.correctCnt}/4 ý đúng</span>` : ''}
                 </div>
                 <span class="text-[11px] font-semibold text-slate-400">${esc(q.lessonName || '')} • ${esc(q.numberLabel || '')}</span>
               </div>
@@ -1233,7 +1244,7 @@
                       <div class="text-xs sm:text-sm text-slate-100 leading-relaxed"><span class="font-extrabold text-indigo-300 mr-1.5">${s.key})</span>${esc(s.text)}</div>
                       ${record
                         ? `<div class="flex items-center gap-1.5 shrink-0 text-[11px] font-bold">
-                            <span class="px-2 py-0.5 rounded-md bg-black/35 text-slate-200">Chọn: ${chosen ? 'Đúng' : 'Sai'}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-black/35 text-slate-200">Chọn: ${chosen === true ? 'Đúng' : chosen === false ? 'Sai' : 'Trống'}</span>
                             <span class="px-2 py-0.5 rounded-md ${s.answer ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">Đáp án: ${s.answer ? 'Đúng' : 'Sai'}</span>
                           </div>`
                         : `<div class="flex items-center gap-1.5 shrink-0">
@@ -1245,28 +1256,31 @@
                   `;
                 }).join('')}
               </div>
-              ${!record
-                ? `<button type="button" onclick="window.__farm.submitTf('${subj}', '${q.id}', ${displayIdx})" class="px-4 py-2 rounded-full text-xs font-black bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer shadow-sm">Chấm 4 ý ngay ✓</button>`
-                : `<div class="p-3 rounded-xl bg-amber-500/12 border border-amber-400/30 text-xs text-amber-100 leading-relaxed">💡 <strong>Giải thích:</strong> ${esc(q.explanation || '')}</div>`
-              }
+              ${record ? `<div class="p-3 rounded-xl bg-amber-500/12 border border-amber-400/30 text-xs text-amber-100 leading-relaxed">💡 <strong>Giải thích:</strong> ${esc(q.explanation || '')}</div>` : ''}
             </div>
           `;
         }
 
+        const picked = quizMcqDraft[q.id];
         return `
-          <div id="qcard-${q.id}" class="p-4 rounded-2xl bg-slate-900/65 border ${record ? (record.ok ? 'border-emerald-400/60 bg-emerald-950/20' : 'border-rose-400/60 bg-rose-950/20') : 'border-white/12'} space-y-3">
+          <div id="qcard-${q.id}" class="p-4 rounded-2xl bg-slate-900/65 border ${record ? (record.ok ? 'border-emerald-400/60 bg-emerald-950/20' : 'border-rose-400/60 bg-rose-950/20') : (picked ? 'border-indigo-400/55 bg-indigo-950/20' : 'border-white/12')} space-y-3">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${subj === 'lichsu' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/35' : 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/35'}">Câu ${displayIdx + 1}</span>
-                ${record ? `<span class="text-[11px] font-extrabold ${record.ok ? 'text-emerald-300' : 'text-rose-300'}">${record.ok ? '✓ Chính xác' : '✗ Cần ôn lại'}</span>` : ''}
+                ${record ? `<span class="text-[11px] font-extrabold ${record.ok ? 'text-emerald-300' : 'text-rose-300'}">${record.ok ? '✓ Chính xác' : (record.choice ? '✗ Làm sai' : '✗ Chưa chọn')}</span>` : (picked ? `<span class="text-[11px] font-bold text-indigo-300">Đã chọn ${picked}</span>` : '')}
               </div>
               <span class="text-[11px] font-semibold text-slate-400">${esc(q.lessonName || '')} • ${esc(q.numberLabel || '')}</span>
             </div>
             <div class="text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-100">${esc(q.question)}</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${Object.entries(q.options || {}).map(([k, v]) => {
-                let cls = 'bg-white/[0.05] hover:bg-emerald-500/20 border-white/12 hover:border-emerald-400/55 text-slate-100';
-                let badge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-white/10 font-mono font-bold text-xs text-emerald-300 shrink-0">${k}</span>`;
+                const isPicked = !record && picked === k;
+                let cls = isPicked
+                  ? 'bg-indigo-500/30 border-indigo-400 text-white font-bold shadow-sm'
+                  : 'bg-white/[0.05] hover:bg-indigo-500/15 border-white/12 hover:border-indigo-400/55 text-slate-100';
+                let badge = isPicked
+                  ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-400 font-mono font-black text-xs text-slate-950 shrink-0">${k}</span>`
+                  : `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-white/10 font-mono font-bold text-xs text-slate-200 shrink-0">${k}</span>`;
                 if (record) {
                   if (k === q.answer) {
                     cls = 'bg-emerald-500/25 border-emerald-400 text-emerald-50 font-bold';
@@ -1279,7 +1293,7 @@
                   }
                 }
                 return `
-                  <button type="button" ${record ? 'disabled' : `onclick="window.__farm.answerMcq('${subj}', '${q.id}', '${k}', ${displayIdx})"`} class="w-full text-left p-2.5 sm:p-3 rounded-xl border text-xs sm:text-sm transition-all flex items-start gap-2.5 ${record ? 'cursor-default' : 'cursor-pointer'} ${cls}">
+                  <button type="button" ${record ? 'disabled' : `onclick="window.__farm.pickMcq('${subj}', '${q.id}', '${k}', ${displayIdx})"`} class="w-full text-left p-2.5 sm:p-3 rounded-xl border text-xs sm:text-sm transition-all flex items-start gap-2.5 ${record ? 'cursor-default' : 'cursor-pointer'} ${cls}">
                     ${badge}
                     <span class="leading-relaxed pt-0.5">${esc(v)}</span>
                   </button>
@@ -1295,13 +1309,16 @@
         if (!quizShowNavGrid) return '';
         const doneMap = state.quizProgress[subj] || {};
         return `
-          <div id="quiz-nav-grid" class="p-3 rounded-2xl bg-black/35 border border-white/10 max-h-36 overflow-y-auto">
+          <div id="quiz-nav-grid" class="p-3 rounded-2xl bg-black/35 border border-white/10 max-h-32 overflow-y-auto">
             <div class="flex flex-wrap gap-1.5">
               ${workingList.map((q, idx) => {
-                const r = doneMap[q.id];
-                const cls = r
-                  ? (r.ok ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-rose-500 text-white border-rose-300')
-                  : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/25';
+                let cls = 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/25';
+                if (quizSubmitted) {
+                  const r = doneMap[q.id];
+                  if (r) cls = r.ok ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-rose-500 text-white border-rose-300';
+                } else if (isDraftAnswered(q)) {
+                  cls = 'bg-indigo-400 text-slate-950 border-indigo-300';
+                }
                 return `<button type="button" onclick="window.__farm.jumpToQ('${q.id}')" class="w-8 h-8 rounded-lg border text-xs font-mono font-bold cursor-pointer ${cls}">${idx + 1}</button>`;
               }).join('')}
             </div>
@@ -1315,7 +1332,7 @@
           return openQuizPickerModal();
         }
         state.quizSubject = subj;
-        if (!keepTimer) {
+        if (!keepTimer && !quizSubmitted) {
           quizTimerSec = 0;
           startQuizTimer();
         }
@@ -1330,40 +1347,77 @@
           if (quizLessonFilter !== 'all' && q.lessonId !== quizLessonFilter) return false;
           if (quizTypeFilter === 'mcq' && q.type !== 'mcq') return false;
           if (quizTypeFilter === 'tf' && q.type !== 'tf') return false;
-          if (quizTypeFilter === 'unanswered' && doneMap[q.id]) return false;
-          if (quizTypeFilter === 'wrong' && (!doneMap[q.id] || doneMap[q.id].ok)) return false;
+          if (quizSubmitted) {
+            if (quizTypeFilter === 'wrong' && (!doneMap[q.id] || doneMap[q.id].ok)) return false;
+            if (quizTypeFilter === 'correct' && (!doneMap[q.id] || !doneMap[q.id].ok)) return false;
+          } else {
+            if (quizTypeFilter === 'unanswered' && isDraftAnswered(q)) return false;
+          }
           if (qLower && !String(q.question || '').toLowerCase().includes(qLower)) return false;
           return true;
         });
 
-        const doneCount = workingList.filter((q) => doneMap[q.id]).length;
+        const answeredCount = workingList.filter((q) => isDraftAnswered(q)).length;
         const wrongCount = workingList.filter((q) => doneMap[q.id] && !doneMap[q.id].ok).length;
-        const st = getSubjStats(subj);
-        const pctBar = workingList.length ? Math.round((doneCount / workingList.length) * 100) : 0;
+        const correctCount = workingList.filter((q) => doneMap[q.id] && doneMap[q.id].ok).length;
+        const pctBar = workingList.length ? Math.round(((quizSubmitted ? workingList.length : answeredCount) / workingList.length) * 100) : 0;
         const mStr = String(Math.floor(quizTimerSec / 60)).padStart(2, '0');
         const sStr = String(quizTimerSec % 60).padStart(2, '0');
 
+        const resultBannerHtml = quizSubmitted && quizLastResult
+          ? `
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-lime-500/15 to-amber-500/20 border border-lime-400/50 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-lime-300 uppercase tracking-wider">🎉 Kết quả nộp bài &amp; Quà Nông Trại</div>
+                  <div class="flex items-center gap-3 flex-wrap mt-1">
+                    <span class="text-xl sm:text-2xl font-mono font-black text-white">${quizLastResult.score10}<span class="text-sm text-slate-300">/10</span></span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/25 text-emerald-200">✓ Đúng ${quizLastResult.correctPts}/${quizLastResult.totalPts} ý</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/25 text-rose-200">✗ Sai ${quizLastResult.wrongQ} câu</span>
+                    <span id="quiz-rank-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-slate-950">🏆 ${quizLastResult.rankText || 'Đang cập nhật BXH...'}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-3 py-1 rounded-full text-xs font-black bg-black/40 text-amber-300 border border-amber-400/35">
+                    +${quizLastResult.rewardCoins.toLocaleString('vi-VN')} 💰 • +${quizLastResult.rewardLemons} 🍋 • +${quizLastResult.rewardFert} ✨
+                  </span>
+                  <button onclick="window.__farm.openLbFromQuiz()" class="px-3 py-1.5 rounded-full text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">Xem BXH 🏆</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap pt-1 border-t border-white/10">
+                ${wrongCount > 0 ? `<button onclick="window.__farm.retryWrongOnly('${subj}')" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-rose-500 hover:bg-rose-400 text-white cursor-pointer">🎯 Học lại ${wrongCount} câu sai ngay</button>` : '<span class="text-xs font-bold text-emerald-300">💯 Xuất sắc! Bạn không sai câu nào!</span>'}
+                <button onclick="window.__farm.resetQuiz('${subj}', false)" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/15 hover:bg-white/25 text-white cursor-pointer">🔄 Làm lại từ đầu</button>
+              </div>
+            </div>
+          `
+          : '';
+
         showModal(`
           <div class="shrink-0 space-y-2.5 pb-3 border-b border-white/10">
-            <!-- Row 1: Title, Score, Timer, Coins, Back/Close -->
+            <!-- Row 1: Title, Progress, Timer, Submit Button, Close -->
             <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 space-y-1">
+              <div class="min-w-0 space-y-1 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button onclick="window.__farm.openQuizPicker()" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">← Chọn môn</button>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isSu ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40' : 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40'}">
                     ${quizSprintMode ? '⚡ Thi nhanh 10 câu (×2 💰)' : (isSu ? '🏛️ Lịch Sử 12' : '💻 Tin Học 12 HK1')}
                   </span>
-                  <span id="quiz-score-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">${st.score10}/10 điểm</span>
-                  <span id="quiz-progress-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200">${doneCount}/${workingList.length} câu</span>
+                  <span id="quiz-progress-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200">
+                    ${quizSubmitted ? `Đã chấm: ${correctCount}/${workingList.length} đúng` : `Đã chọn: ${answeredCount}/${workingList.length} câu`}
+                  </span>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sky-500/20 text-sky-200">⏱ <span id="quiz-timer-val">${mStr}:${sStr}</span></span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300">💰 <span id="quiz-modal-coins">${state.coins.toLocaleString('vi-VN')}</span></span>
                 </div>
                 <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mt-1">
-                  <div id="quiz-progress-bar" class="h-full rounded-full transition-all duration-300 ${isSu ? 'bg-amber-400' : 'bg-indigo-400'}" style="width:${pctBar}%"></div>
+                  <div id="quiz-progress-bar" class="h-full rounded-full transition-all duration-300 ${quizSubmitted ? 'bg-emerald-400' : (isSu ? 'bg-amber-400' : 'bg-indigo-400')}" style="width:${pctBar}%"></div>
                 </div>
               </div>
-              <button onclick="window.__farm.closeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0 font-bold">✕</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${!quizSubmitted ? `<button onclick="window.__farm.submitAllQuiz('${subj}')" class="px-3.5 py-2 rounded-full text-xs font-black bg-gradient-to-b from-lime-300 to-lime-500 hover:brightness-105 text-slate-950 shadow-md cursor-pointer">📩 Nộp bài</button>` : ''}
+                <button onclick="window.__farm.closeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer font-bold">✕</button>
+              </div>
             </div>
+
+            ${resultBannerHtml}
 
             <!-- Row 2: Search + Lesson Select + Quick Actions -->
             <div class="flex items-center gap-2 flex-wrap text-xs">
@@ -1373,7 +1427,7 @@
                 value="${esc(quizSearchQuery)}"
                 placeholder="🔍 Tìm câu hỏi..."
                 oninput="window.__farm.setQuizSearch(this.value)"
-                class="flex-1 min-w-[140px] px-3 py-1.5 rounded-full bg-black/35 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-lime-400"
+                class="flex-1 min-w-[130px] px-3 py-1.5 rounded-full bg-black/35 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-lime-400"
               />
               ${!quizSprintMode && lessons.length > 0 ? `
                 <select onchange="window.__farm.setQuizLesson(this.value)" class="px-3 py-1.5 rounded-full bg-slate-900 border border-white/15 text-xs font-bold text-slate-100 cursor-pointer focus:outline-none focus:border-lime-400">
@@ -1381,21 +1435,24 @@
                   ${lessons.map((l) => `<option value="${l.id}" ${quizLessonFilter === l.id ? 'selected' : ''}>${esc(l.name)}: ${esc(l.title)}</option>`).join('')}
                 </select>
               ` : ''}
-              <button onclick="window.__farm.toggleShuffleQuiz()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${quizShuffledOrder && !quizSprintMode ? 'bg-lime-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">🔀 Trộn</button>
+              ${!quizSubmitted ? `<button onclick="window.__farm.toggleShuffleQuiz()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${quizShuffledOrder && !quizSprintMode ? 'bg-lime-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">🔀 Trộn</button>` : ''}
               <button onclick="window.__farm.toggleNavGrid()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${quizShowNavGrid ? 'bg-sky-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">📋 Sơ đồ</button>
               <button onclick="window.__farm.resetQuiz('${subj}', false)" class="px-3 py-1.5 rounded-full font-bold cursor-pointer bg-white/10 hover:bg-white/20 text-white">🔄 Làm lại</button>
-              <button id="btn-retry-wrong" onclick="window.__farm.resetQuiz('${subj}', true)" class="${wrongCount > 0 ? '' : 'hidden '}px-3 py-1.5 rounded-full font-bold cursor-pointer bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40">🎯 Ôn sai (${wrongCount})</button>
             </div>
 
-            <!-- Row 3: Status / Type Filter Pills -->
+            <!-- Row 3: Filter Pills -->
             <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button onclick="window.__farm.setQuizFilter('all')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'all' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Tất cả (${workingList.length})</button>
-                <button id="pill-filter-unanswered" onclick="window.__farm.setQuizFilter('unanswered')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'unanswered' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Chưa làm (${workingList.length - doneCount})</button>
-                <button id="pill-filter-wrong" onclick="window.__farm.setQuizFilter('wrong')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'wrong' ? 'bg-rose-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Làm sai (${wrongCount})</button>
+                ${quizSubmitted ? `
+                  <button onclick="window.__farm.setQuizFilter('wrong')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'wrong' ? 'bg-rose-400 text-slate-950' : 'bg-white/10 text-slate-300'}">✗ Câu sai (${wrongCount})</button>
+                  <button onclick="window.__farm.setQuizFilter('correct')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'correct' ? 'bg-emerald-400 text-slate-950' : 'bg-white/10 text-slate-300'}">✓ Câu đúng (${correctCount})</button>
+                ` : `
+                  <button id="pill-filter-unanswered" onclick="window.__farm.setQuizFilter('unanswered')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'unanswered' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Chưa làm (${workingList.length - answeredCount})</button>
+                `}
                 ${tfCount > 0 ? `<button onclick="window.__farm.setQuizFilter('tf')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'tf' ? 'bg-sky-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Đúng/Sai (${tfCount})</button>` : ''}
               </div>
-              <span class="text-emerald-300 font-bold">Thưởng: +${quizSprintMode ? 160 : 80} 💰 &amp; +1 ✨ / câu đúng</span>
+              <span class="text-slate-300 font-semibold">${quizSubmitted ? 'Bấm "Học lại câu sai" để ôn kỹ hơn!' : 'Chọn xong bấm 📩 Nộp bài để nhận chanh & xem hạng'}</span>
             </div>
 
             ${renderQuizNavGridHtml(workingList, subj)}
@@ -1406,110 +1463,92 @@
               ? visibleList.map((q) => renderQuizCardHtml(q, workingList.indexOf(q), subj)).join('')
               : '<div class="py-12 text-center text-slate-400 text-sm font-semibold">Không có câu hỏi nào khớp bộ lọc này! Bấm "Tất cả" để xem lại nhé.</div>'
             }
+            ${!quizSubmitted && visibleList.length > 0 ? `
+              <div class="pt-2 pb-4 flex justify-center">
+                <button onclick="window.__farm.submitAllQuiz('${subj}')" class="px-6 py-3 rounded-full text-sm font-black bg-gradient-to-b from-lime-300 to-lime-500 hover:brightness-105 text-slate-950 shadow-lg cursor-pointer">
+                  📩 Nộp bài, Xem Hạng &amp; Nhận Chanh 🍋
+                </button>
+              </div>
+            ` : ''}
           </div>
         `, true);
       }
 
+      function clearDraftForList(list) {
+        for (const q of list) {
+          delete quizMcqDraft[q.id];
+          delete quizTfDraft[q.id];
+        }
+      }
+
       function resetQuiz(subj, onlyWrong) {
-        const doneMap = state.quizProgress[subj] || {};
-        if (onlyWrong) {
-          let cleared = 0;
-          Object.keys(doneMap).forEach((qid) => {
-            if (!doneMap[qid].ok) {
-              delete doneMap[qid];
-              delete quizTfDraft[qid];
-              cleared++;
-            }
-          });
-          quizTypeFilter = 'unanswered';
-          showToast(cleared > 0 ? `Đã mở lại ${cleared} câu sai để làm lại! 🎯` : 'Không có câu sai nào!');
-        } else {
+        const all = getSubjQuestions(subj);
+        clearDraftForList(all);
+        quizSubmitted = false;
+        quizLastResult = null;
+        quizTypeFilter = 'all';
+        quizLessonFilter = 'all';
+        quizSearchQuery = '';
+        if (!onlyWrong) {
+          quizSprintMode = false;
+          quizShuffledOrder = null;
           state.quizProgress[subj] = {};
-          getSubjQuestions(subj).forEach((q) => { delete quizTfDraft[q.id]; });
-          quizTypeFilter = 'all';
-          quizSprintBonusPaid = false;
-          showToast('Đã làm mới toàn bộ câu hỏi! 🔄');
+          showToast('Đã làm mới bài làm từ đầu! 🔄');
         }
         saveState();
         openQuizModal(subj, false);
       }
 
-      function checkSprintComplete(subj) {
-        if (!quizSprintMode || quizSprintBonusPaid || !quizShuffledOrder) return;
-        const doneMap = state.quizProgress[subj] || {};
-        const allDone = quizShuffledOrder.every((id) => doneMap[id]);
-        if (allDone) {
-          quizSprintBonusPaid = true;
-          const okCount = quizShuffledOrder.filter((id) => doneMap[id] && doneMap[id].ok).length;
-          const bonus = okCount >= 8 ? 300 : 150;
-          state.coins += bonus;
-          state.totalEarned += bonus;
-          state.fertilizer += 2;
-          if (typeof confetti === 'function') confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 } });
-          showToast(`🏆 Xong Thi Nhanh (${okCount}/10 đúng)! Bonus +${bonus} 💰 & +2 ✨!`);
-          saveState();
-          scheduleAutoSyncLB();
-          renderHud();
-        }
-      }
-
-      function updateQuizHeaderProgress(subj) {
+      function retryWrongOnly(subj) {
         const workingList = getWorkingQuizList(subj);
         const doneMap = state.quizProgress[subj] || {};
-        const doneCount = workingList.filter((q) => doneMap[q.id]).length;
-        const wrongCount = workingList.filter((q) => doneMap[q.id] && !doneMap[q.id].ok).length;
-        const st = getSubjStats(subj);
+        const wrongQs = workingList.filter((q) => doneMap[q.id] && !doneMap[q.id].ok);
+        if (!wrongQs.length) return showToast('Bạn không có câu sai nào!');
+        wrongQs.forEach((q) => {
+          delete quizMcqDraft[q.id];
+          delete quizTfDraft[q.id];
+        });
+        quizSubmitted = false;
+        quizLastResult = null;
+        quizSprintMode = false;
+        quizShuffledOrder = wrongQs.map((q) => q.id);
+        quizLessonFilter = 'all';
+        quizTypeFilter = 'all';
+        quizSearchQuery = '';
+        showToast(`🎯 Bắt đầu học lại ${wrongQs.length} câu sai!`);
+        openQuizModal(subj, false);
+      }
+
+      function updateDoingProgress(subj) {
+        const workingList = getWorkingQuizList(subj);
+        const answeredCount = workingList.filter((q) => isDraftAnswered(q)).length;
         const p = document.getElementById('quiz-progress-pill');
-        if (p) p.textContent = `${doneCount}/${workingList.length} câu`;
-        const sc = document.getElementById('quiz-score-pill');
-        if (sc) sc.textContent = `${st.score10}/10 điểm`;
+        if (p) p.textContent = `Đã chọn: ${answeredCount}/${workingList.length} câu`;
         const bar = document.getElementById('quiz-progress-bar');
-        if (bar) bar.style.width = `${workingList.length ? Math.round((doneCount / workingList.length) * 100) : 0}%`;
-        const c = document.getElementById('quiz-modal-coins');
-        if (c) c.textContent = state.coins.toLocaleString('vi-VN');
-        const rw = document.getElementById('btn-retry-wrong');
-        if (rw) {
-          rw.textContent = `🎯 Ôn sai (${wrongCount})`;
-          rw.classList.toggle('hidden', wrongCount === 0);
-        }
+        if (bar) bar.style.width = `${workingList.length ? Math.round((answeredCount / workingList.length) * 100) : 0}%`;
         const fu = document.getElementById('pill-filter-unanswered');
-        if (fu) fu.textContent = `Chưa làm (${workingList.length - doneCount})`;
-        const fw = document.getElementById('pill-filter-wrong');
-        if (fw) fw.textContent = `Làm sai (${wrongCount})`;
+        if (fu) fu.textContent = `Chưa làm (${workingList.length - answeredCount})`;
         const nav = document.getElementById('quiz-nav-grid');
         if (nav) nav.outerHTML = renderQuizNavGridHtml(workingList, subj);
       }
 
-      function answerMcq(subj, qid, choiceKey, displayIdx) {
+      function pickMcq(subj, qid, choiceKey, displayIdx) {
+        if (quizSubmitted) return;
         const list = getSubjQuestions(subj);
         const q = list.find((x) => x.id === qid);
-        if (!q || state.quizProgress[subj][qid]) return;
-        const ok = choiceKey === q.answer;
-        state.quizProgress[subj][qid] = { choice: choiceKey, ok };
-        const reward = quizSprintMode ? 160 : 80;
-        if (ok) {
-          state.coins += reward;
-          state.totalEarned += reward;
-          state.fertilizer += 1;
-          state.quizSolved += 1;
-          playTone(880, 0.11, 'triangle');
-          showToast(`🎉 Đúng rồi! +${reward} 💰 & +1 Phân bón ✨`);
-          scheduleAutoSyncLB();
-        } else {
-          playTone(210, 0.1, 'sawtooth', 0.05);
-          showToast(`❌ Sai rồi! Đáp án đúng là ${q.answer}`);
-        }
-        saveState();
-        renderHud();
-        checkSprintComplete(subj);
-        updateQuizHeaderProgress(subj);
+        if (!q) return;
+        quizMcqDraft[qid] = choiceKey;
+        playTone(460, 0.05, 'sine', 0.04);
         const card = document.getElementById(`qcard-${qid}`);
         if (card) card.outerHTML = renderQuizCardHtml(q, displayIdx, subj);
+        updateDoingProgress(subj);
       }
 
       function pickTf(qid, stmtKey, val) {
+        if (quizSubmitted) return;
         if (!quizTfDraft[qid]) quizTfDraft[qid] = {};
         quizTfDraft[qid][stmtKey] = val;
+        playTone(480, 0.05, 'sine', 0.04);
         document.querySelectorAll(`button[data-tf-q="${qid}"][data-tf-k="${stmtKey}"]`).forEach((btn) => {
           const bv = btn.getAttribute('data-tf-v') === 'true';
           const active = bv === val;
@@ -1519,61 +1558,108 @@
               : 'bg-white/10 text-slate-200 border-white/15'
           }`;
         });
+        updateDoingProgress(state.quizSubject);
       }
 
-      function submitTf(subj, qid, displayIdx) {
-        const list = getSubjQuestions(subj);
-        const q = list.find((x) => x.id === qid);
-        if (!q || state.quizProgress[subj][qid]) return;
-        const draft = quizTfDraft[qid] || {};
-        const stmts = q.statements || [];
-        if (stmts.some((s) => typeof draft[s.key] !== 'boolean')) {
-          return showToast('Chọn Đúng hoặc Sai cho cả 4 ý trước nhé!');
+      async function submitAllQuiz(subj) {
+        if (quizSubmitted) return;
+        const workingList = getWorkingQuizList(subj).filter((q) => quizLessonFilter === 'all' || q.lessonId === quizLessonFilter);
+        if (!workingList.length) return;
+        const answeredCnt = workingList.filter((q) => isDraftAnswered(q)).length;
+        if (answeredCnt === 0) {
+          return showToast('Bạn chưa chọn câu nào! Hãy chọn đáp án trước khi nộp nhé.');
         }
-        const correctCnt = stmts.filter((s) => draft[s.key] === s.answer).length;
-        const ok = correctCnt === stmts.length;
-        state.quizProgress[subj][qid] = { choices: Object.assign({}, draft), ok, correctCnt };
-        const perStmt = quizSprintMode ? 45 : 25;
-        const reward = correctCnt * perStmt;
-        if (reward > 0) {
-          state.coins += reward;
-          state.totalEarned += reward;
-          if (correctCnt >= 3) state.fertilizer += 1;
-          state.quizSolved += 1;
-          playTone(880, 0.12, 'triangle');
-          showToast(`🎉 Đúng ${correctCnt}/4 ý! +${reward} 💰${correctCnt >= 3 ? ' & +1 ✨' : ''}`);
-          scheduleAutoSyncLB();
-        } else {
-          playTone(210, 0.1, 'sawtooth', 0.05);
-          showToast('❌ Đúng 0/4 ý — xem lại đáp án chuẩn bên dưới nhé!');
+
+        stopQuizTimer();
+        let totalPts = 0;
+        let correctPts = 0;
+        let correctQ = 0;
+        let wrongQ = 0;
+
+        for (const q of workingList) {
+          if (q.type === 'tf') {
+            const stmts = q.statements || [];
+            const draft = quizTfDraft[q.id] || {};
+            totalPts += stmts.length;
+            const okCnt = stmts.filter((s) => draft[s.key] === s.answer).length;
+            correctPts += okCnt;
+            const ok = okCnt === stmts.length;
+            if (ok) correctQ++;
+            else wrongQ++;
+            state.quizProgress[subj][q.id] = { choices: Object.assign({}, draft), ok, correctCnt: okCnt };
+          } else {
+            totalPts += 1;
+            const choice = quizMcqDraft[q.id] || '';
+            const ok = choice === q.answer;
+            if (ok) { correctPts += 1; correctQ++; }
+            else wrongQ++;
+            state.quizProgress[subj][q.id] = { choice, ok };
+          }
+        }
+
+        const score10 = totalPts ? ((correctPts / totalPts) * 10).toFixed(2) : '0.00';
+        const mult = quizSprintMode ? 2 : 1;
+        const rewardCoins = correctPts * 60 * mult;
+        const rewardLemons = correctPts > 0 ? Math.max(1, Math.floor(correctPts / 2) * mult) : 0;
+        const rewardFert = Math.floor(correctPts / 3);
+
+        state.coins += rewardCoins;
+        state.totalEarned += rewardCoins;
+        state.harvested += rewardLemons;
+        state.fertilizer += rewardFert;
+        state.quizSolved += correctQ;
+
+        quizSubmitted = true;
+        quizTypeFilter = wrongQ > 0 ? 'all' : 'all';
+        quizLastResult = {
+          score10,
+          correctPts,
+          totalPts,
+          correctQ,
+          wrongQ,
+          rewardCoins,
+          rewardLemons,
+          rewardFert,
+          rankText: 'Đang lấy hạng BXH...'
+        };
+
+        playTone(880, 0.16, 'triangle');
+        if (Number(score10) >= 7 && typeof confetti === 'function') {
+          confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 } });
         }
         saveState();
         renderHud();
-        checkSprintComplete(subj);
-        updateQuizHeaderProgress(subj);
-        const card = document.getElementById(`qcard-${qid}`);
-        if (card) card.outerHTML = renderQuizCardHtml(q, displayIdx, subj);
+        openQuizModal(subj, true);
+        showToast(`🎉 Đã nộp bài! +${rewardCoins.toLocaleString('vi-VN')} 💰 & +${rewardLemons} 🍋!`);
+
+        // Sync to BXH Đại Gia Chanh and display player's live rank right inside the result banner!
+        await syncLB(true);
+        const myName = ensurePlayerName().toLowerCase();
+        const sorted = [...lbData].sort((a, b) => (b.totalEarned || 0) - (a.totalEarned || 0));
+        const myRankIdx = sorted.findIndex((e) => String(e.name || '').toLowerCase() === myName);
+        const rankText = myRankIdx >= 0 ? `Hạng #${myRankIdx + 1} / ${sorted.length} Đại Gia Chanh` : 'Đã lên BXH Đại Gia Chanh';
+        if (quizLastResult) quizLastResult.rankText = rankText;
+        const rb = document.getElementById('quiz-rank-badge');
+        if (rb) rb.textContent = `🏆 ${rankText}`;
       }
 
       function startSprint(subj) {
         const all = getSubjQuestions(subj);
         const doneMap = state.quizProgress[subj] || {};
-        // Prioritize unanswered / wrong questions for the 10-question sprint!
         const pool = [...all].sort((a, b) => {
           const sa = !doneMap[a.id] ? 0 : (!doneMap[a.id].ok ? 1 : 2);
           const sb = !doneMap[b.id] ? 0 : (!doneMap[b.id].ok ? 1 : 2);
           return sa !== sb ? sa - sb : (Math.random() - 0.5);
         });
         const picked = pool.slice(0, 10);
-        // Clear their previous record so the player can play fresh 10 questions
-        picked.forEach((q) => { delete doneMap[q.id]; delete quizTfDraft[q.id]; });
+        clearDraftForList(picked);
+        quizSubmitted = false;
+        quizLastResult = null;
         quizSprintMode = true;
-        quizSprintBonusPaid = false;
         quizShuffledOrder = picked.map((q) => q.id);
         quizLessonFilter = 'all';
         quizTypeFilter = 'all';
         quizSearchQuery = '';
-        saveState();
         openQuizModal(subj, false);
       }
 
@@ -2662,13 +2748,18 @@
         selectSeed: (id) => { state.selectedSeed = id; saveState(); renderHud(); },
         buy: buyUpgrade,
         closeModal,
-        answerMcq,
+        pickMcq,
         pickTf,
-        submitTf,
+        submitAllQuiz,
+        retryWrongOnly,
+        openLbFromQuiz: () => { stopQuizTimer(); openLbModal(); },
         resetQuiz,
         openQuizPicker: openQuizPickerModal,
         openLesson: (subj, lessonId) => {
           state.quizSubject = subj;
+          clearDraftForList(getSubjQuestions(subj));
+          quizSubmitted = false;
+          quizLastResult = null;
           quizSprintMode = false;
           quizShuffledOrder = null;
           quizLessonFilter = lessonId;
@@ -2680,6 +2771,9 @@
         startSprint,
         setQuizSubj: (subj) => {
           state.quizSubject = subj;
+          clearDraftForList(getSubjQuestions(subj));
+          quizSubmitted = false;
+          quizLastResult = null;
           quizSprintMode = false;
           quizShuffledOrder = null;
           quizLessonFilter = 'all';
