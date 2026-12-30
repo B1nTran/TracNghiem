@@ -52,21 +52,68 @@
       background: #4e8c45;
     }
     .hud-glass {
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(14px) saturate(160%);
       -webkit-backdrop-filter: blur(14px) saturate(160%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+      color: #f8fafc;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      text-decoration: none;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .hud-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .hud-btn:active { transform: translateY(1px) scale(0.96); }
+    .hud-btn-quiz {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      border-color: rgba(167, 243, 208, 0.55);
+      box-shadow: 0 4px 0 #065f46, 0 8px 20px rgba(16, 185, 129, 0.35);
+    }
+    .hud-btn-shop {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: rgba(253, 230, 138, 0.55);
+      box-shadow: 0 4px 0 #92400e, 0 8px 20px rgba(245, 158, 11, 0.35);
+    }
+    .hud-btn-lb {
+      background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%);
+      color: #0f172a;
+      border-color: rgba(254, 240, 138, 0.75);
+      box-shadow: 0 4px 0 #854d0e, 0 8px 20px rgba(234, 179, 8, 0.35);
     }
     .joystick-zone {
       position: fixed;
       left: 18px;
       bottom: 22px;
-      width: 124px;
-      height: 124px;
+      width: 126px;
+      height: 126px;
       border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.36);
-      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.52));
+      border: 2.5px solid rgba(255, 255, 255, 0.32);
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.35);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       touch-action: none;
@@ -76,26 +123,73 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 52px;
-      height: 52px;
-      margin-left: -26px;
-      margin-top: -26px;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
       border-radius: 9999px;
-      background: radial-gradient(circle at 35% 30%, #ecfccb, #84cc16 65%, #4d7c0f);
-      border: 2px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      background: radial-gradient(circle at 35% 28%, #f7fee7, #a3e635 55%, #4d7c0f 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       pointer-events: none;
       transition: transform 0.04s linear;
     }
     .action-pad {
       position: fixed;
       right: 18px;
-      bottom: 24px;
+      bottom: 22px;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 10px;
+      gap: 12px;
       z-index: 30;
+    }
+    .game-btn-fert {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #e879f9 0%, #a21caf 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      border: 2px solid rgba(250, 232, 255, 0.72);
+      box-shadow: 0 5px 0 #701a75, 0 10px 24px rgba(192, 38, 211, 0.45);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .game-btn-fert:hover { filter: brightness(1.08); }
+    .game-btn-fert:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 1px 0 #701a75, 0 4px 12px rgba(192, 38, 211, 0.35);
+    }
+    .game-btn-main {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 112px;
+      height: 76px;
+      padding: 0 20px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #bef264 0%, #84cc16 48%, #4d7c0f 100%);
+      color: #052e16;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 0 #365314, 0 14px 30px rgba(101, 163, 13, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .game-btn-main:hover { filter: brightness(1.06); }
+    .game-btn-main:active {
+      transform: translateY(5px) scale(0.97);
+      box-shadow: 0 1px 0 #365314, 0 5px 14px rgba(101, 163, 13, 0.4);
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
@@ -124,17 +218,17 @@
     </div>
 
     <!-- Right: Quick Buttons (Quiz, Shop, LB, Sound) -->
-    <div class="flex items-center gap-1.5 pointer-events-auto">
-      <button id="btn-open-quiz" type="button" class="hud-glass h-10 px-3 rounded-full text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25 border-emerald-400/35 transition-colors cursor-pointer">
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-open-quiz" type="button" class="hud-btn hud-btn-quiz">
         📚 Ôn Sử/Tin
       </button>
-      <button id="btn-open-shop" type="button" class="hud-glass h-10 px-3 rounded-full text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 border-amber-400/35 transition-colors cursor-pointer">
+      <button id="btn-open-shop" type="button" class="hud-btn hud-btn-shop">
         🏪 Shop
       </button>
-      <button id="btn-open-lb" type="button" class="hud-glass h-10 px-3 rounded-full text-xs font-extrabold text-yellow-200 hover:bg-yellow-500/25 border-yellow-400/35 transition-colors cursor-pointer">
+      <button id="btn-open-lb" type="button" class="hud-btn hud-btn-lb">
         🏆 BXH
       </button>
-      <button id="btn-sound" type="button" class="hud-glass h-10 w-10 rounded-full text-sm flex items-center justify-center cursor-pointer" title="Bật/Tắt âm thanh">
+      <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:40px;padding:0;" title="Bật/Tắt âm thanh">
         🔊
       </button>
     </div>
@@ -157,12 +251,13 @@
 
   <!-- Action Buttons (Bottom-Right) -->
   <div class="action-pad">
-    <button id="btn-fert-action" type="button" class="h-11 px-3.5 rounded-full hud-glass border-fuchsia-400/50 text-fuchsia-200 text-xs font-extrabold active:scale-95 transition-transform cursor-pointer">
-      ✨ Bón phân (F)
+    <button id="btn-fert-action" type="button" class="game-btn-fert">
+      <span>✨</span>
+      <span>Bón phân (F)</span>
     </button>
-    <button id="btn-main-action" type="button" class="h-16 min-w-[96px] px-4 rounded-full bg-gradient-to-br from-lime-400 via-lime-500 to-emerald-600 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-lime-500/35 border-2 border-white/60 active:scale-95 transition-transform cursor-pointer flex flex-col items-center justify-center leading-tight">
-      <span id="action-btn-icon" class="text-lg leading-none">🌱</span>
-      <span id="action-btn-label" class="mt-0.5">Tương tác</span>
+    <button id="btn-main-action" type="button" class="game-btn-main">
+      <span id="action-btn-icon" style="font-size:24px;line-height:1;">🌱</span>
+      <span id="action-btn-label" style="margin-top:4px;font-size:13px;font-weight:900;">Tương tác</span>
     </button>
   </div>
 
@@ -312,7 +407,8 @@
       const avatarImg = new Image();
       let avatarReady = false;
       avatarImg.onload = () => { avatarReady = true; };
-      avatarImg.src = './avatar.png?v=20261230a';
+      avatarImg.src = './avatar.jpg?v=20261230b';
+      if (avatarImg.complete && avatarImg.naturalWidth > 0) avatarReady = true;
 
       // Visual FX pools
       const particles = [];
@@ -1384,10 +1480,10 @@
         ctx.lineTo(player.x + 20, player.y + 8 + armSwing + hopY * 0.7);
         ctx.stroke();
 
-        // HUGE BOBBLEHEAD with user's face!
-        const headR = 30;
+        // HUGE BOBBLEHEAD with custom hilarious cartoon avatar!
+        const headR = 34;
         const headX = player.x;
-        const headY = player.y - 26 + hopY;
+        const headY = player.y - 30 + hopY;
         ctx.save();
         ctx.translate(headX, headY);
         ctx.rotate(wobbleAng);
@@ -1396,46 +1492,25 @@
         // White comic sticker border
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(0, 0, headR + 3, 0, Math.PI * 2);
+        ctx.arc(0, 0, headR + 3.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = '#365314';
+        ctx.lineWidth = 2;
+        ctx.stroke();
 
-        if (avatarReady) {
+        if (avatarReady || (avatarImg.complete && avatarImg.naturalWidth > 0)) {
           ctx.save();
           ctx.beginPath();
           ctx.arc(0, 0, headR, 0, Math.PI * 2);
           ctx.clip();
-          // Zoom slightly so the goofy big smile fills the circle nicely
           ctx.drawImage(avatarImg, -headR - 2, -headR - 2, (headR + 2) * 2, (headR + 2) * 2);
           ctx.restore();
         } else {
-          ctx.fillStyle = '#fde68a';
+          ctx.fillStyle = '#a3e635';
           ctx.beginPath();
           ctx.arc(0, 0, headR, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        // Cute rosy anime blush cheeks for extra goofy vibe
-        ctx.fillStyle = 'rgba(251, 113, 133, 0.34)';
-        ctx.beginPath();
-        ctx.ellipse(-15, 6, 6, 3.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(15, 6, 6, 3.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tiny tilted conical farmer hat (nón lá mini đội lệch siêu tếu)
-        ctx.save();
-        ctx.translate(6, -headR + 3);
-        ctx.rotate(0.24);
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.moveTo(0, -15);
-        ctx.lineTo(-17, 2);
-        ctx.lineTo(17, 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#a16207';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
 
         ctx.restore();
 
