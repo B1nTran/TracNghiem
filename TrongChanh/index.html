@@ -983,6 +983,7 @@
           ? allList
           : allList.filter((q) => q.type === quizTypeFilter);
         const doneCount = Object.keys(quizSessionAnswers[subj] || {}).length;
+        const wrongCount = Object.values(quizSessionAnswers[subj] || {}).filter((r) => !r.ok).length;
 
         showModal(`
           <div class="shrink-0 space-y-3 pb-3 border-b border-white/10">
@@ -1000,8 +1001,10 @@
 
             <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button onclick="window.__farm.setQuizSubj('lichsu')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer ${isSu ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">🏛️ Lịch Sử 12 (60 câu)</button>
-                <button onclick="window.__farm.setQuizSubj('tinhoc')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer ${!isSu ? 'bg-indigo-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">💻 Tin Học 12 (70 câu)</button>
+                <button onclick="window.__farm.setQuizSubj('lichsu')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer ${isSu ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">🏛️ Lịch Sử 12 (60)</button>
+                <button onclick="window.__farm.setQuizSubj('tinhoc')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer ${!isSu ? 'bg-indigo-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">💻 Tin Học 12 (70)</button>
+                <button onclick="window.__farm.resetQuiz('${subj}', false)" class="px-3 py-1.5 rounded-full font-bold cursor-pointer bg-white/12 hover:bg-white/25 text-white border border-white/20" title="Xóa bài làm để làm lại từ đầu">🔄 Làm lại</button>
+                <button id="btn-retry-wrong" onclick="window.__farm.resetQuiz('${subj}', true)" class="${wrongCount > 0 ? '' : 'hidden '}px-3 py-1.5 rounded-full font-bold cursor-pointer bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40">🎯 Làm lại câu sai (${wrongCount})</button>
               </div>
               ${tfCount > 0 ? `
                 <div class="flex items-center gap-1">
@@ -1019,13 +1022,40 @@
         `, true);
       }
 
+      function resetQuiz(subj, onlyWrong) {
+        const doneMap = quizSessionAnswers[subj] || {};
+        if (onlyWrong) {
+          let cleared = 0;
+          Object.keys(doneMap).forEach((qid) => {
+            if (!doneMap[qid].ok) {
+              delete doneMap[qid];
+              delete quizTfDraft[qid];
+              cleared++;
+            }
+          });
+          showToast(cleared > 0 ? `Đã mở lại ${cleared} câu sai để làm lại! 🎯` : 'Không có câu sai nào!');
+        } else {
+          quizSessionAnswers[subj] = {};
+          getSubjQuestions(subj).forEach((q) => { delete quizTfDraft[q.id]; });
+          showToast('Đã làm mới toàn bộ câu hỏi! 🔄');
+        }
+        openQuizModal(subj);
+      }
+
       function updateQuizHeaderProgress(subj) {
         const list = getSubjQuestions(subj);
-        const doneCount = Object.keys(quizSessionAnswers[subj] || {}).length;
+        const doneMap = quizSessionAnswers[subj] || {};
+        const doneCount = Object.keys(doneMap).length;
+        const wrongCount = Object.values(doneMap).filter((r) => !r.ok).length;
         const p = document.getElementById('quiz-progress-pill');
         if (p) p.textContent = `Đã làm: ${doneCount}/${list.length} câu`;
         const c = document.getElementById('quiz-modal-coins');
         if (c) c.textContent = state.coins.toLocaleString('vi-VN');
+        const rw = document.getElementById('btn-retry-wrong');
+        if (rw) {
+          rw.textContent = `🎯 Làm lại câu sai (${wrongCount})`;
+          rw.classList.toggle('hidden', wrongCount === 0);
+        }
       }
 
       function answerMcq(subj, qid, choiceKey, idx) {
@@ -1711,6 +1741,7 @@
         answerMcq,
         pickTf,
         submitTf,
+        resetQuiz,
         setQuizSubj: (subj) => { state.quizSubject = subj; quizTypeFilter = 'all'; saveState(); openQuizModal(subj); },
         setQuizFilter: (f) => { quizTypeFilter = f; openQuizModal(state.quizSubject); },
         syncLB
