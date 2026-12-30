@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vườn Chanh 12 – Game Nông Trại WASD &amp; Ôn Sử – Tin</title>
+  <title>Nông Trại Ba Toi – Trồng Chanh &amp; Ôn Sử – Tin 12</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
@@ -104,6 +104,53 @@
       border-color: rgba(254, 240, 138, 0.75);
       box-shadow: 0 4px 0 #854d0e, 0 8px 20px rgba(234, 179, 8, 0.35);
     }
+    .hud-btn-quest {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-color: rgba(186, 230, 253, 0.6);
+      box-shadow: 0 4px 0 #075985, 0 8px 20px rgba(14, 165, 233, 0.35);
+    }
+    .wayfinder-btn {
+      position: fixed;
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(190, 242, 100, 0.78);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease;
+    }
+    .wayfinder-btn:active { transform: scale(0.94); }
+    .joy-arrow {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+      line-height: 1;
+    }
+    .portrait-compass {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      .hud-btn { height: 34px; padding: 0 10px; font-size: 11px; }
+      .portrait-compass {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      #toast { top: 124px !important; }
+    }
     .joystick-zone {
       position: fixed;
       left: 16px;
@@ -198,40 +245,56 @@
   <canvas id="game-canvas"></canvas>
 
   <!-- Top HUD -->
-  <div class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Left: Back + Coins + Lemons + Fert -->
-    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap">
-      <a href="../index.html?tab=game" class="hud-glass h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-100 hover:bg-slate-800/90 transition-colors" title="Về tab Game Dành Cho Ba Toi">
-        <span>←</span>
-        <span class="hidden sm:inline">Trang chủ</span>
-      </a>
-      <div class="hud-glass h-10 px-3 rounded-full flex items-center gap-3 text-xs sm:text-sm font-mono font-bold tabular-nums">
-        <span class="text-amber-300" title="Xu hiện có">🪙 <span id="hud-coins">0</span></span>
-        <span class="text-lime-300" title="Chanh đã thu hoạch">🍋 <span id="hud-harvested">0</span></span>
-        <span class="text-fuchsia-300" title="Phân bón nhanh">✨ <span id="hud-fert">0</span></span>
-        <span class="hidden md:inline text-sky-300" title="Nước trong bình">💧 <span id="hud-water">100%</span></span>
+  <div class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-col gap-1.5 pointer-events-none">
+    <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+      <!-- Left: Back + Title + Stats -->
+      <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
+        <a href="../index.html?tab=game" class="hud-glass h-9 sm:h-10 px-2.5 sm:px-3 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-100 hover:bg-slate-800/90 transition-colors" title="Về tab Game Dành Cho Ba Toi">
+          <span>←</span>
+          <span class="hidden sm:inline">Nông Trại Ba Toi</span>
+        </a>
+        <div class="hud-glass h-9 sm:h-10 px-2.5 sm:px-3 rounded-full flex items-center gap-2 sm:gap-3 text-[11px] sm:text-sm font-mono font-bold tabular-nums">
+          <span class="text-amber-300" title="Xu hiện có">💰 <span id="hud-coins">0</span></span>
+          <span class="text-lime-300" title="Chanh đã thu hoạch">🍋 <span id="hud-harvested">0</span></span>
+          <span class="text-fuchsia-300" title="Phân bón nhanh">✨ <span id="hud-fert">0</span></span>
+          <span class="text-sky-300" title="Nước trong bình">💧 <span id="hud-water">100%</span></span>
+        </div>
+        <div id="hud-weather" class="hud-glass h-10 px-3 rounded-full hidden lg:flex items-center gap-1.5 text-xs font-bold text-sky-200">
+          ☀️ Nắng đẹp
+        </div>
       </div>
-      <div id="hud-weather" class="hud-glass h-10 px-3 rounded-full hidden sm:flex items-center gap-1.5 text-xs font-bold text-sky-200">
-        ☀️ Nắng đẹp
+
+      <!-- Right: Quick Buttons (Quiz, Shop, Quest, Đại Gia Chanh, Sound) -->
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btn-open-quiz" type="button" class="hud-btn hud-btn-quiz">
+          📚 <span class="hidden sm:inline">Ôn </span>Sử/Tin
+        </button>
+        <button id="btn-open-shop" type="button" class="hud-btn hud-btn-shop">
+          🏪 Shop
+        </button>
+        <button id="btn-open-quest" type="button" class="hud-btn hud-btn-quest" title="Nhiệm vụ nhận thưởng">
+          🎯 <span id="quest-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] leading-none">!</span>
+        </button>
+        <button id="btn-open-lb" type="button" class="hud-btn hud-btn-lb" title="Bảng Xếp Hạng Đại Gia Chanh">
+          🏆 <span class="hidden sm:inline">Đại Gia Chanh</span><span class="sm:hidden">BXH</span>
+        </button>
+        <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:36px;padding:0;" title="Bật/Tắt âm thanh">
+          🔊
+        </button>
       </div>
     </div>
 
-    <!-- Right: Quick Buttons (Quiz, Shop, LB, Sound) -->
-    <div class="flex items-center gap-2 pointer-events-auto">
-      <button id="btn-open-quiz" type="button" class="hud-btn hud-btn-quiz">
-        📚 Ôn Sử/Tin
-      </button>
-      <button id="btn-open-shop" type="button" class="hud-btn hud-btn-shop">
-        🏪 Shop
-      </button>
-      <button id="btn-open-lb" type="button" class="hud-btn hud-btn-lb">
-        🏆 BXH
-      </button>
-      <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:40px;padding:0;" title="Bật/Tắt âm thanh">
-        🔊
-      </button>
+    <!-- Portrait Direction Guide Bar (shows left/right/top/bottom map directions clearly on vertical phones!) -->
+    <div id="portrait-compass" class="portrait-compass pointer-events-auto w-full px-2 py-1 rounded-full hud-glass text-[10px] font-extrabold text-slate-200">
+      <button type="button" onclick="window.__farm.walkTo('shop')" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/35 shrink-0 cursor-pointer">⬅ 🏪 Shop</button>
+      <button type="button" onclick="window.__farm.walkTo('well')" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/35 shrink-0 cursor-pointer">↙ 💧 Giếng</button>
+      <button type="button" onclick="window.__farm.walkTo('lb')" class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-200 border border-yellow-400/35 shrink-0 cursor-pointer">⬆ 🏆 Đại Gia</button>
+      <button type="button" onclick="window.__farm.walkTo('quiz')" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 shrink-0 cursor-pointer">📚 Sử/Tin ➡</button>
     </div>
   </div>
+
+  <!-- Dynamic Off-screen Edge Wayfinder Arrows Container -->
+  <div id="wayfinders-layer" class="pointer-events-none fixed inset-0 z-25"></div>
 
   <!-- Bottom Center: Seed Hotbar -->
   <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-1.5 hud-glass p-1.5 rounded-2xl">
@@ -239,12 +302,16 @@
   </div>
 
   <!-- Mobile Seed Switcher (Bottom-center on small screens, clear of joystick & buttons) -->
-  <div class="fixed left-1/2 -translate-x-1/2 z-20 md:hidden flex items-center gap-1 hud-glass p-1 rounded-full" style="bottom: calc(148px + env(safe-area-inset-bottom, 0px));">
+  <div class="fixed left-1/2 -translate-x-1/2 z-20 md:hidden flex items-center gap-1 hud-glass p-1 rounded-full" style="bottom: calc(160px + env(safe-area-inset-bottom, 0px));">
     <div id="seed-hotbar-mobile" class="flex items-center gap-1"></div>
   </div>
 
-  <!-- Virtual Joystick (Bottom-Left) -->
+  <!-- Virtual Joystick (Bottom-Left) with clear directional arrows -->
   <div id="joystick-zone" class="joystick-zone" aria-label="Nút tròn di chuyển">
+    <span class="joy-arrow" style="top:8px;left:50%;transform:translateX(-50%);">▲</span>
+    <span class="joy-arrow" style="bottom:8px;left:50%;transform:translateX(-50%);">▼</span>
+    <span class="joy-arrow" style="left:9px;top:50%;transform:translateY(-50%);">◀</span>
+    <span class="joy-arrow" style="right:9px;top:50%;transform:translateY(-50%);">▶</span>
     <div id="joystick-knob" class="joystick-knob"></div>
   </div>
 
@@ -308,10 +375,20 @@
       const GRID_START_Y = 290;
 
       const STATIONS = [
-        { id: 'shop', name: '🏪 Cửa Hàng', x: 210, y: 145, w: 150, h: 92, color: '#f59e0b', desc: 'Mua phân bón & nâng cấp' },
-        { id: 'lb', name: '🏆 BXH Đại Gia', x: 600, y: 135, w: 165, h: 86, color: '#eab308', desc: 'Xem Top & gửi điểm' },
-        { id: 'quiz', name: '📚 Trạm Ôn Sử & Tin', x: 985, y: 145, w: 185, h: 92, color: '#10b981', desc: 'Ôn bài nhận +80 🪙 & ✨' },
-        { id: 'well', name: '💧 Giếng Nước', x: 210, y: 690, w: 120, h: 86, color: '#0ea5e9', desc: 'Nạp đầy bình nước 100%' }
+        { id: 'shop', name: '🏪 Cửa Hàng', short: '🏪 Shop', x: 210, y: 145, w: 150, h: 92, color: '#f59e0b', desc: 'Mua phân bón & nâng cấp' },
+        { id: 'lb', name: '🏆 Đại Gia Chanh', short: '🏆 Đại Gia Chanh', x: 600, y: 135, w: 168, h: 86, color: '#eab308', desc: 'Bảng Xếp Hạng Online' },
+        { id: 'quiz', name: '📚 Trạm Ôn Sử & Tin', short: '📚 Ôn Sử/Tin', x: 985, y: 145, w: 185, h: 92, color: '#10b981', desc: 'Ôn bài nhận +80 🪙 & ✨' },
+        { id: 'well', name: '💧 Giếng Nước', short: '💧 Giếng Nước', x: 210, y: 690, w: 120, h: 86, color: '#0ea5e9', desc: 'Chạy qua tự đầy nước 100%' }
+      ];
+
+      const QUESTS = [
+        { id: 'q_harv3', title: 'Thu hoạch 3 quả chanh đầu tiên', target: 3, getVal: (s) => s.harvested, coins: 120, fert: 1 },
+        { id: 'q_quiz3', title: 'Trả lời đúng 3 câu Sử / Tin 12', target: 3, getVal: (s) => s.quizSolved, coins: 180, fert: 2 },
+        { id: 'q_plot6', title: 'Mở khóa tổng cộng 6 ô đất', target: 6, getVal: (s) => s.plots.filter((p) => p.unlocked).length, coins: 250, fert: 2 },
+        { id: 'q_earn600', title: 'Tích luỹ 600 Xu tại Nông Trại Ba Toi', target: 600, getVal: (s) => s.totalEarned, coins: 300, fert: 2 },
+        { id: 'q_harv15', title: 'Thu hoạch 15 quả chanh', target: 15, getVal: (s) => s.harvested, coins: 500, fert: 3 },
+        { id: 'q_quiz10', title: 'Trả lời đúng 10 câu Sử / Tin 12', target: 10, getVal: (s) => s.quizSolved, coins: 650, fert: 4 },
+        { id: 'q_earn3000', title: 'Đạt 3.000 Xu lên hạng Đại Gia Chanh', target: 3000, getVal: (s) => s.totalEarned, coins: 1200, fert: 5 }
       ];
 
       function defaultState() {
@@ -329,6 +406,7 @@
           quizSubject: null, // 'lichsu' | 'tinhoc'
           selectedSeed: 'ta',
           sound: true,
+          claimedQuests: [],
           upgrades: {
             speed: 1,         // 1..5
             wateringCan: 1,   // 1..5
@@ -388,7 +466,7 @@
       // Player entity (Big Bobblehead Goofy Farmer with REAL face!)
       const player = {
         x: WORLD_W / 2,
-        y: 235,
+        y: 266,
         vx: 0,
         vy: 0,
         dir: 1,
@@ -419,6 +497,13 @@
       avatarImg.onload = () => { avatarReady = true; };
       avatarImg.src = './avatar-cutout.png?v=20261230d';
       if (avatarImg.complete && avatarImg.naturalWidth > 0) avatarReady = true;
+
+      // Ambient butterflies (ultra-lightweight!)
+      const butterflies = [
+        { x: 420, y: 340, phase: 0, color: '#fde047' },
+        { x: 780, y: 480, phase: 2.1, color: '#f9a8d4' },
+        { x: 560, y: 620, phase: 4.2, color: '#7dd3fc' }
+      ];
 
       // Visual FX pools
       const particles = [];
@@ -744,6 +829,14 @@
         document.getElementById('hud-weather').textContent = currentWeather.label;
         document.getElementById('btn-sound').textContent = state.sound ? '🔊' : '🔇';
 
+        // Update quest claimable badge
+        const claimable = QUESTS.filter((q) => !(state.claimedQuests || []).includes(q.id) && q.getVal(state) >= q.target).length;
+        const qBadge = document.getElementById('quest-badge');
+        if (qBadge) {
+          qBadge.textContent = claimable > 0 ? String(claimable) : '';
+          qBadge.classList.toggle('hidden', claimable === 0);
+        }
+
         const pcBar = document.getElementById('seed-hotbar');
         if (pcBar) {
           pcBar.innerHTML = SEEDS.map((s, idx) => {
@@ -793,6 +886,64 @@
         box.className = `w-full ${wide ? 'max-w-4xl h-[90vh] flex flex-col' : 'max-w-lg max-h-[88vh] overflow-y-auto'} hud-glass rounded-3xl p-4 sm:p-6 text-slate-100 space-y-4`;
         box.innerHTML = html;
         document.getElementById('modal-overlay').classList.remove('hidden');
+      }
+
+      function openQuestModal() {
+        const claimed = state.claimedQuests || [];
+        showModal(`
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-black text-sky-300">🎯 Nhiệm Vụ Nông Trại Ba Toi</h2>
+              <p class="text-xs text-slate-400">Hoàn thành nhiệm vụ để nhận thêm Xu 🪙 &amp; Phân bón ✨</p>
+            </div>
+            <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
+          </div>
+          <div class="space-y-2">
+            ${QUESTS.map((q) => {
+              const cur = Math.min(q.target, q.getVal(state));
+              const pct = Math.round((cur / q.target) * 100);
+              const isClaimed = claimed.includes(q.id);
+              const ready = cur >= q.target && !isClaimed;
+              return `
+                <div class="p-3 rounded-2xl bg-white/[0.05] border ${ready ? 'border-lime-400/70 bg-lime-500/10' : 'border-white/10'} space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-sm font-extrabold text-white">${q.title}</div>
+                      <div class="text-[11px] text-amber-300 font-semibold">Thưởng: +${q.coins.toLocaleString('vi-VN')} 🪙 &amp; +${q.fert} ✨</div>
+                    </div>
+                    ${isClaimed
+                      ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 shrink-0">Đã nhận ✓</span>'
+                      : ready
+                      ? `<button onclick="window.__farm.claimQuest('${q.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer shrink-0">Nhận quà 🎁</button>`
+                      : `<span class="font-mono text-xs font-bold text-slate-300 shrink-0">${cur}/${q.target}</span>`
+                    }
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full ${isClaimed || ready ? 'bg-lime-400' : 'bg-sky-400'}" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `);
+      }
+
+      function claimQuest(qid) {
+        const q = QUESTS.find((x) => x.id === qid);
+        if (!q) return;
+        if (!Array.isArray(state.claimedQuests)) state.claimedQuests = [];
+        if (state.claimedQuests.includes(qid) || q.getVal(state) < q.target) return;
+        state.claimedQuests.push(qid);
+        state.coins += q.coins;
+        state.totalEarned += q.coins;
+        state.fertilizer += q.fert;
+        playTone(940, 0.16, 'triangle');
+        if (typeof confetti === 'function') confetti({ particleCount: 45, spread: 65, origin: { y: 0.6 } });
+        showToast(`🎁 Hoàn thành nhiệm vụ! +${q.coins.toLocaleString('vi-VN')} 🪙 & +${q.fert} ✨`);
+        saveState();
+        scheduleAutoSyncLB();
+        renderHud();
+        openQuestModal();
       }
 
       function openShopModal() {
@@ -1165,7 +1316,7 @@
         showModal(`
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-lg font-black text-amber-300">🏆 BXH Đại Gia Vườn Chanh</h2>
+              <h2 class="text-lg font-black text-amber-300">🏆 Đại Gia Chanh</h2>
               <p class="text-xs text-slate-400">
                 ${myName ? `<strong class="text-white">${esc(myName)}</strong> • ` : ''}Tổng xu: <strong class="text-amber-300 font-mono">${state.totalEarned.toLocaleString('vi-VN')} 🪙</strong> • ${state.harvested} 🍋 • ${state.quizSolved} câu Sử/Tin
               </p>
@@ -1226,7 +1377,7 @@
 
       function changeName() {
         const cur = getPlayerDisplayName();
-        const next = (window.prompt('Nhập tên hiển thị trên BXH Vườn Chanh:', cur) || '').trim();
+        const next = (window.prompt('Nhập tên hiển thị trên BXH Đại Gia Chanh:', cur) || '').trim();
         if (!next) return;
         try { localStorage.setItem('tin12_player', JSON.stringify({ name: next, className: '' })); } catch {}
         lastSyncedEarned = -1;
@@ -1573,6 +1724,13 @@
         drawRoundRect(bg, lb.x - 84, lb.y - 44, 168, 78, 14); bg.fill();
         bg.fillStyle = '#fef3c7';
         drawRoundRect(bg, lb.x - 74, lb.y - 34, 148, 58, 8); bg.fill();
+        bg.fillStyle = '#92400e';
+        bg.font = '900 11px Inter, sans-serif';
+        bg.textAlign = 'center';
+        bg.fillText('TOP #1 • #2 • #3', lb.x, lb.y - 14);
+        bg.fillStyle = '#b45309';
+        bg.fillRect(lb.x - 54, lb.y - 4, 108, 3);
+        bg.fillRect(lb.x - 42, lb.y + 4, 84, 3);
 
         // 8c. Cozy Study Gazebo (Trạm Ôn Sử & Tin)
         const qz = STATIONS[2];
@@ -1710,6 +1868,62 @@
       });
 
 
+      function walkToStation(stationId) {
+        const st = STATIONS.find((s) => s.id === stationId);
+        if (!st) return;
+        if (modalOpen) closeModal();
+        moveTarget = { x: st.x, y: st.id === 'well' ? st.y - 54 : st.y + 62, openStationId: st.id };
+        showToast(`Đang chạy tới ${st.name}...`);
+      }
+
+      // Dynamic Off-screen Edge Wayfinder Arrows (shows what's to the left/right/up/down when on vertical phone!)
+      let lastWayfinderHtml = '';
+      function updateWayfinders(camX, camY, visW, visH, scale) {
+        const layer = document.getElementById('wayfinders-layer');
+        if (!layer) return;
+        if (visW >= WORLD_W - 20 && visH >= WORLD_H - 20) {
+          if (lastWayfinderHtml !== '') { layer.innerHTML = ''; lastWayfinderHtml = ''; }
+          return;
+        }
+        const padX = 10;
+        const topSafe = viewW < 768 ? 108 : 66;
+        const botSafe = viewW < 768 ? 198 : 96;
+        const items = [];
+        for (const st of STATIONS) {
+          const sx = (st.x - camX) * scale;
+          const sy = (st.y - camY) * scale;
+          const onScreen = sx > 28 && sx < viewW - 28 && sy > topSafe && sy < viewH - botSafe;
+          if (onScreen) continue;
+
+          const clampedX = Math.max(padX, Math.min(viewW - 134, sx - 55));
+          const clampedY = Math.max(topSafe, Math.min(viewH - botSafe - 32, sy - 14));
+          let arrow = '➡';
+          let style = '';
+          let isRight = false;
+          if (sx <= 28) {
+            arrow = sy < topSafe ? '↖' : sy > viewH - botSafe ? '↙' : '⬅';
+            style = `left:8px;top:${Math.round(clampedY)}px;`;
+          } else if (sx >= viewW - 28) {
+            isRight = true;
+            arrow = sy < topSafe ? '↗' : sy > viewH - botSafe ? '↘' : '➡';
+            style = `right:8px;top:${Math.round(clampedY)}px;`;
+          } else if (sy <= topSafe) {
+            arrow = '⬆';
+            style = `left:${Math.round(clampedX)}px;top:${topSafe}px;`;
+          } else {
+            arrow = '⬇';
+            style = `left:${Math.round(clampedX)}px;bottom:${botSafe}px;`;
+          }
+          const label = isRight ? `${st.short} ${arrow}` : `${arrow} ${st.short}`;
+          items.push(`<button type="button" onclick="window.__farm.walkTo('${st.id}')" class="wayfinder-btn pointer-events-auto" style="${style}">${label}</button>`);
+        }
+        const html = items.join('');
+        if (html !== lastWayfinderHtml) {
+          lastWayfinderHtml = html;
+          layer.innerHTML = html;
+        }
+      }
+
       // Growth & Weather timer (1s)
       let secTick = 0;
       setInterval(() => {
@@ -1775,12 +1989,27 @@
           const dx = moveTarget.x - player.x;
           const dy = moveTarget.y - player.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 14) {
+          if (dist < 16) {
+            const arrivedId = moveTarget.openStationId;
             moveTarget = null;
+            if (arrivedId === 'shop') openShopModal();
+            else if (arrivedId === 'quiz') openQuizPickerModal();
+            else if (arrivedId === 'lb') openLbModal();
           } else {
             mx = dx / dist;
             my = dy / dist;
           }
+        }
+
+        // Auto-refill water when walking near the Stone Well (smooth QoL!)
+        const wellSt = STATIONS[3];
+        if (state.water < 100 && Math.hypot(player.x - wellSt.x, player.y - wellSt.y) < 88) {
+          state.water = 100;
+          playTone(580, 0.11, 'sine');
+          spawnParticles(wellSt.x, wellSt.y, '#38bdf8', 14);
+          addFloatText(wellSt.x, wellSt.y - 24, '💧 Đầy nước 100%!', '#7dd3fc');
+          saveState();
+          renderHud();
         }
 
         const len = Math.hypot(mx, my);
@@ -1838,6 +2067,7 @@
 
         const target = getNearestTarget();
         updateActionButton();
+        updateWayfinders(camX, camY, visW, visH, scale);
 
         // Draw World
         ctx.save();
@@ -1900,7 +2130,7 @@
             ctx.fillText('🔒', cx, cy - 2);
             ctx.fillStyle = '#fde047';
             ctx.font = '800 12px JetBrains Mono, monospace';
-            ctx.fillText(`${PLOT_UNLOCK_COSTS[i]} 🪙`, cx, cy + 22);
+            ctx.fillText(`${PLOT_UNLOCK_COSTS[i]} 💰`, cx, cy + 22);
           } else {
             // Rich realistic loam soil
             ctx.fillStyle = p.seedId ? '#59341b' : '#734525';
@@ -2061,6 +2291,19 @@
         }
         ctx.restore();
 
+        // Ambient fluttering butterflies
+        for (const bf of butterflies) {
+          bf.phase += dt * 3.2;
+          const bx = bf.x + Math.sin(bf.phase * 0.6) * 55;
+          const by = bf.y + Math.cos(bf.phase * 0.85) * 35;
+          const wing = Math.abs(Math.sin(bf.phase * 4.5)) * 5 + 1.5;
+          ctx.fillStyle = bf.color;
+          ctx.beginPath();
+          ctx.ellipse(bx - 3, by, wing, 3.5, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(bx + 3, by, wing, 3.5, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         // Particles
         for (const pt of particles) {
           ctx.globalAlpha = Math.max(0, pt.life);
@@ -2111,13 +2354,16 @@
         setQuizSubj: (subj) => { state.quizSubject = subj; quizTypeFilter = 'all'; saveState(); openQuizModal(subj); },
         setQuizFilter: (f) => { quizTypeFilter = f; openQuizModal(state.quizSubject); },
         syncLB,
-        changeName
+        changeName,
+        claimQuest,
+        walkTo: walkToStation
       };
 
       document.getElementById('btn-main-action').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); performMainAction(); });
       document.getElementById('btn-fert-action').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); performFertilize(); });
       document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
       document.getElementById('btn-open-quiz').addEventListener('click', openQuizPickerModal);
+      document.getElementById('btn-open-quest').addEventListener('click', openQuestModal);
       document.getElementById('btn-open-lb').addEventListener('click', openLbModal);
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.sound = !state.sound;

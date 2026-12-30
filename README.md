@@ -10,7 +10,7 @@ Trang web trắc nghiệm ôn tập cuối học kỳ 1 khối 12, hỗ trợ l�
 - **GDQP&AN 12 (4 mã đề 101–104 • 160 câu trắc nghiệm):** https://b1ntran.github.io/TracNghiem/GDQP/
 - **Công Nghệ 12 (Chủ đề 4 • 40 câu trắc nghiệm + 10 câu Đúng/Sai):** https://b1ntran.github.io/TracNghiem/CongNghe/
 - **Hóa Học 12 (50 câu trắc nghiệm + 10 câu Đúng/Sai + 10 câu Trả lời ngắn):** https://b1ntran.github.io/TracNghiem/HoaHoc/
-- **Vườn Chanh 12 (Mini-Game trồng chanh giải trí & BXH Đại Gia):** https://b1ntran.github.io/TracNghiem/TrongChanh/
+- **Nông Trại Ba Toi (Game trồng chanh 2D WASD/Joystick, Ôn Sử & Tin 12, BXH Đại Gia Chanh):** https://b1ntran.github.io/TracNghiem/TrongChanh/
 
 ## Tính năng chính
 - **Lưu tên đăng nhập & giao diện Sáng/Tối:** Dùng chung trên cùng trình duyệt khi chuyển qua lại giữa các môn.
