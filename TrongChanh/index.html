@@ -54,11 +54,9 @@
       background: #4e8c45;
     }
     .hud-glass {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
       color: #f8fafc;
     }
     .hud-pill {
@@ -113,11 +111,9 @@
       width: 118px;
       height: 118px;
       border-radius: 9999px;
-      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.52));
-      border: 2.5px solid rgba(255, 255, 255, 0.32);
-      box-shadow: inset 0 4px 14px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.35);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.28), rgba(15, 23, 42, 0.56));
+      border: 2.5px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.35), 0 8px 20px rgba(0,0,0,0.35);
       touch-action: none;
       z-index: 30;
     }
@@ -1353,12 +1349,12 @@
       joyZone.addEventListener('pointerup', resetJoy);
       joyZone.addEventListener('pointercancel', resetJoy);
 
-      // Canvas setup & 60FPS loop + Tap/Click-to-walk support (works on both Phone & PC!)
+      // Canvas setup & 60FPS loop + Offscreen Static World Cache (ultra-lightweight & realistic!)
       const canvas = document.getElementById('game-canvas');
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: false });
       let viewW = window.innerWidth;
       let viewH = window.innerHeight;
-      let dpr = Math.min(2, window.devicePixelRatio || 1);
+      let dpr = Math.min(1.5, window.devicePixelRatio || 1);
       let lastCamX = 0;
       let lastCamY = 0;
       let lastScale = 1;
@@ -1367,12 +1363,255 @@
       function resize() {
         viewW = window.innerWidth;
         viewH = window.innerHeight;
-        dpr = Math.min(2, window.devicePixelRatio || 1);
+        dpr = Math.min(1.5, window.devicePixelRatio || 1);
         canvas.width = Math.floor(viewW * dpr);
         canvas.height = Math.floor(viewH * dpr);
       }
       window.addEventListener('resize', resize);
       resize();
+
+      function drawRoundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+      function roundRect(x, y, w, h, r) { drawRoundRect(ctx, x, y, w, h, r); }
+
+      // Pre-render the entire rich realistic farm background ONCE (zero per-frame overhead!)
+      const bgCanvas = document.createElement('canvas');
+      bgCanvas.width = WORLD_W;
+      bgCanvas.height = WORLD_H;
+      const bg = bgCanvas.getContext('2d');
+
+      function buildRealisticWorldBg() {
+        // 1. Warm sunlit meadow base gradient
+        const grassGrad = bg.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+        grassGrad.addColorStop(0, '#62a846');
+        grassGrad.addColorStop(0.5, '#53993d');
+        grassGrad.addColorStop(1, '#448434');
+        bg.fillStyle = grassGrad;
+        bg.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // 2. Organic grass patches & clover blades
+        for (let i = 0; i < 90; i++) {
+          const px = (i * 173) % WORLD_W;
+          const py = (i * 257) % WORLD_H;
+          bg.fillStyle = i % 2 === 0 ? 'rgba(163, 230, 53, 0.11)' : 'rgba(20, 83, 45, 0.09)';
+          bg.beginPath();
+          bg.ellipse(px, py, 38 + (i % 30), 22 + (i % 18), (i % 6) * 0.5, 0, Math.PI * 2);
+          bg.fill();
+        }
+        bg.strokeStyle = 'rgba(22, 101, 52, 0.28)';
+        bg.lineWidth = 1.5;
+        for (let i = 0; i < 160; i++) {
+          const tx = (i * 97 + 40) % (WORLD_W - 80) + 40;
+          const ty = (i * 149 + 40) % (WORLD_H - 80) + 40;
+          bg.beginPath();
+          bg.moveTo(tx, ty); bg.lineTo(tx - 3, ty - 7);
+          bg.moveTo(tx, ty); bg.lineTo(tx + 3, ty - 6);
+          bg.stroke();
+        }
+
+        // 3. Natural packed-earth & cobblestone pathways
+        bg.fillStyle = '#c49e6b';
+        drawRoundRect(bg, 130, 198, WORLD_W - 260, 58, 28); bg.fill();
+        drawRoundRect(bg, WORLD_W / 2 - 30, 168, 60, 130, 22); bg.fill();
+        drawRoundRect(bg, 180, 228, 60, 465, 26); bg.fill();
+        // Path soft inner highlight & stepping stones
+        bg.fillStyle = '#d6b687';
+        drawRoundRect(bg, 138, 206, WORLD_W - 276, 42, 20); bg.fill();
+        drawRoundRect(bg, 188, 236, 44, 448, 18); bg.fill();
+        bg.fillStyle = 'rgba(120, 72, 36, 0.22)';
+        for (let sx = 160; sx < WORLD_W - 160; sx += 44) {
+          bg.beginPath();
+          bg.ellipse(sx, 226 + ((sx / 44) % 2) * 5 - 2, 13, 8, 0.1, 0, Math.PI * 2);
+          bg.fill();
+        }
+        for (let sy = 265; sy < 660; sy += 42) {
+          bg.beginPath();
+          bg.ellipse(210 + ((sy / 42) % 2) * 6 - 3, sy, 12, 8, -0.1, 0, Math.PI * 2);
+          bg.fill();
+        }
+
+        // 4. Timber farm bed frame around the 12 soil plots
+        const bedX = GRID_START_X - 24;
+        const bedY = GRID_START_Y - 24;
+        const bedW = 4 * PLOT_W + 3 * PLOT_GAP_X + 48;
+        const bedH = 3 * PLOT_H + 2 * PLOT_GAP_Y + 48;
+        bg.fillStyle = 'rgba(20, 35, 15, 0.28)';
+        drawRoundRect(bg, bedX + 5, bedY + 8, bedW, bedH, 24); bg.fill();
+        bg.fillStyle = '#7c4d25';
+        drawRoundRect(bg, bedX, bedY, bedW, bedH, 22); bg.fill();
+        bg.fillStyle = '#5c3818';
+        drawRoundRect(bg, bedX + 8, bedY + 8, bedW - 16, bedH - 16, 16); bg.fill();
+
+        // 5. Realistic wooden perimeter fence with posts & rails
+        bg.fillStyle = '#8b5a2b';
+        bg.fillRect(22, 22, WORLD_W - 44, 8);
+        bg.fillRect(22, WORLD_H - 30, WORLD_W - 44, 8);
+        bg.fillRect(22, 22, 8, WORLD_H - 44);
+        bg.fillRect(WORLD_W - 30, 22, 8, WORLD_H - 44);
+        for (let fx = 24; fx <= WORLD_W - 24; fx += 56) {
+          bg.fillStyle = '#6b4220';
+          bg.fillRect(fx - 5, 14, 10, 24);
+          bg.fillRect(fx - 5, WORLD_H - 38, 10, 24);
+          bg.fillStyle = '#a47141';
+          bg.fillRect(fx - 3, 15, 3, 21);
+          bg.fillRect(fx - 3, WORLD_H - 37, 3, 21);
+        }
+        for (let fy = 40; fy <= WORLD_H - 40; fy += 56) {
+          bg.fillStyle = '#6b4220';
+          bg.fillRect(14, fy - 5, 22, 10);
+          bg.fillRect(WORLD_W - 36, fy - 5, 22, 10);
+        }
+
+        // 6. Lush decorative lemon trees around farm corners
+        const trees = [
+          [82, 92], [1118, 92], [82, 420], [1118, 420], [82, 740], [1118, 740], [420, 748], [780, 748], [985, 725]
+        ];
+        for (const [tx, ty] of trees) {
+          bg.fillStyle = 'rgba(0,0,0,0.22)';
+          bg.beginPath(); bg.ellipse(tx + 4, ty + 24, 34, 14, 0, 0, Math.PI * 2); bg.fill();
+          bg.fillStyle = '#6b4226';
+          bg.fillRect(tx - 7, ty + 4, 14, 22);
+          bg.fillStyle = '#2d6a2e';
+          bg.beginPath(); bg.arc(tx, ty - 4, 32, 0, Math.PI * 2); bg.fill();
+          bg.fillStyle = '#3f8f3b';
+          bg.beginPath(); bg.arc(tx - 10, ty - 12, 22, 0, Math.PI * 2); bg.fill();
+          bg.beginPath(); bg.arc(tx + 12, ty - 10, 20, 0, Math.PI * 2); bg.fill();
+          bg.fillStyle = '#65b741';
+          bg.beginPath(); bg.arc(tx - 4, ty - 18, 16, 0, Math.PI * 2); bg.fill();
+          // Tiny golden lemons in tree
+          bg.fillStyle = '#facc15';
+          bg.beginPath(); bg.arc(tx - 14, ty - 4, 4, 0, Math.PI * 2); bg.fill();
+          bg.beginPath(); bg.arc(tx + 11, ty - 14, 4, 0, Math.PI * 2); bg.fill();
+          bg.beginPath(); bg.arc(tx + 4, ty + 4, 4, 0, Math.PI * 2); bg.fill();
+        }
+
+        // 7. Decor wild flowers
+        for (const f of decorFlowers) {
+          bg.fillStyle = f.c;
+          bg.beginPath(); bg.arc(f.x, f.y, f.r, 0, Math.PI * 2); bg.fill();
+        }
+
+        // 8. Handcrafted realistic Stations
+        // 8a. Shop Stall (striped market awning)
+        const shop = STATIONS[0];
+        bg.fillStyle = 'rgba(0,0,0,0.25)';
+        drawRoundRect(bg, shop.x - 76, shop.y - 36, 158, 92, 16); bg.fill();
+        bg.fillStyle = '#784421';
+        drawRoundRect(bg, shop.x - 78, shop.y - 44, 156, 88, 14); bg.fill();
+        bg.fillStyle = '#a16207';
+        drawRoundRect(bg, shop.x - 70, shop.y - 8, 140, 44, 8); bg.fill();
+        // Striped red-cream awning
+        for (let s = 0; s < 6; s++) {
+          bg.fillStyle = s % 2 === 0 ? '#dc2626' : '#fef3c7';
+          bg.fillRect(shop.x - 78 + s * 26, shop.y - 48, 26, 36);
+        }
+        bg.strokeStyle = '#7c2d12'; bg.lineWidth = 2.5;
+        bg.strokeRect(shop.x - 78, shop.y - 48, 156, 36);
+
+        // 8b. Wooden Leaderboard Noticeboard
+        const lb = STATIONS[1];
+        bg.fillStyle = 'rgba(0,0,0,0.24)';
+        drawRoundRect(bg, lb.x - 80, lb.y - 34, 166, 86, 14); bg.fill();
+        bg.fillStyle = '#5c3818';
+        bg.fillRect(lb.x - 62, lb.y + 22, 12, 26);
+        bg.fillRect(lb.x + 50, lb.y + 22, 12, 26);
+        bg.fillStyle = '#92400e';
+        drawRoundRect(bg, lb.x - 84, lb.y - 44, 168, 78, 14); bg.fill();
+        bg.fillStyle = '#fef3c7';
+        drawRoundRect(bg, lb.x - 74, lb.y - 34, 148, 58, 8); bg.fill();
+
+        // 8c. Cozy Study Gazebo (Trạm Ôn Sử & Tin)
+        const qz = STATIONS[2];
+        bg.fillStyle = 'rgba(0,0,0,0.25)';
+        drawRoundRect(bg, qz.x - 90, qz.y - 36, 186, 92, 16); bg.fill();
+        bg.fillStyle = '#065f46';
+        drawRoundRect(bg, qz.x - 94, qz.y - 48, 188, 92, 16); bg.fill();
+        bg.fillStyle = '#10b981';
+        drawRoundRect(bg, qz.x - 88, qz.y - 44, 176, 34, 10); bg.fill();
+        bg.fillStyle = '#0f172a';
+        drawRoundRect(bg, qz.x - 84, qz.y - 4, 168, 40, 10); bg.fill();
+
+        // 8d. Stone Water Well
+        const well = STATIONS[3];
+        bg.fillStyle = 'rgba(0,0,0,0.25)';
+        bg.beginPath(); bg.ellipse(well.x + 4, well.y + 10, 48, 34, 0, 0, Math.PI * 2); bg.fill();
+        bg.fillStyle = '#64748b';
+        bg.beginPath(); bg.arc(well.x, well.y, 40, 0, Math.PI * 2); bg.fill();
+        bg.fillStyle = '#94a3b8';
+        bg.beginPath(); bg.arc(well.x, well.y - 2, 34, 0, Math.PI * 2); bg.fill();
+        bg.fillStyle = '#0284c7';
+        bg.beginPath(); bg.arc(well.x, well.y, 26, 0, Math.PI * 2); bg.fill();
+        bg.fillStyle = '#38bdf8';
+        bg.beginPath(); bg.arc(well.x - 5, well.y - 5, 12, 0, Math.PI * 2); bg.fill();
+      }
+      buildRealisticWorldBg();
+
+      // Draw a realistic lemon plant stage directly on canvas (lightweight & crisp!)
+      function drawRealisticPlant(cx, cy, pct, seed, bob) {
+        if (pct < 35) {
+          // Stage 1: Fresh sprout
+          ctx.strokeStyle = '#4d7c0f'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx, cy + 16); ctx.lineTo(cx, cy + 2); ctx.stroke();
+          ctx.fillStyle = '#84cc16';
+          ctx.beginPath(); ctx.ellipse(cx - 7, cy + 2, 8, 4.5, -0.45, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 7, cy + 2, 8, 4.5, 0.45, 0, Math.PI * 2); ctx.fill();
+          return;
+        }
+        if (pct < 70) {
+          // Stage 2: Young leafy bush
+          ctx.fillStyle = '#6b4226';
+          ctx.fillRect(cx - 3, cy + 6, 6, 14);
+          ctx.fillStyle = '#2d6a2e';
+          ctx.beginPath(); ctx.arc(cx, cy - 2, 17, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#4d9e3f';
+          ctx.beginPath(); ctx.arc(cx - 7, cy - 6, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 7, cy - 5, 11, 0, Math.PI * 2); ctx.fill();
+          return;
+        }
+        // Stage 3 (blossoms) or Stage 4 (ripe glossy lemons!)
+        ctx.fillStyle = '#5c3818';
+        ctx.fillRect(cx - 4, cy + 6, 8, 16);
+        ctx.fillStyle = '#1f5c24';
+        ctx.beginPath(); ctx.arc(cx, cy - 5 + bob * 0.5, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2f7d32';
+        ctx.beginPath(); ctx.arc(cx - 10, cy - 10 + bob * 0.6, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 10, cy - 9 + bob * 0.6, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4caf50';
+        ctx.beginPath(); ctx.arc(cx, cy - 16 + bob * 0.7, 14, 0, Math.PI * 2); ctx.fill();
+
+        const fruitPos = [[-11, -4], [10, -7], [0, 3], [-2, -16]];
+        if (pct < 100) {
+          // White citrus blossoms
+          for (const [fx, fy] of fruitPos) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(cx + fx, cy + fy + bob * 0.6, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(cx + fx, cy + fy + bob * 0.6, 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // Glossy ripe lemons!
+          for (const [fx, fy] of fruitPos) {
+            ctx.fillStyle = seed.color;
+            ctx.beginPath();
+            ctx.ellipse(cx + fx, cy + fy + bob, 6.5, 5, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath();
+            ctx.ellipse(cx + fx - 2, cy + fy - 1.5 + bob, 2.2, 1.2, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
 
       canvas.addEventListener('pointerdown', (e) => {
         if (modalOpen) return;
@@ -1389,15 +1628,6 @@
         }
       });
 
-      function roundRect(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-      }
 
       // Growth & Weather timer (1s)
       let secTick = 0;
@@ -1443,6 +1673,12 @@
       function loop(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
+
+        // Zero-CPU pause when modal is open!
+        if (modalOpen) {
+          requestAnimationFrame(loop);
+          return;
+        }
 
         // Movement vector (WASD / Arrows / Joystick / Tap-to-walk)
         let mx = joyVec.x;
@@ -1531,69 +1767,37 @@
         ctx.scale(scale, scale);
         ctx.translate(-camX, -camY);
 
-        // Grass meadow background with subtle checkerboard
-        ctx.fillStyle = '#4f9645';
-        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-        ctx.fillStyle = 'rgba(255,255,255,0.035)';
-        for (let gx = 0; gx < WORLD_W; gx += 64) {
-          for (let gy = 0; gy < WORLD_H; gy += 64) {
-            if (((gx + gy) / 64) % 2 === 0) ctx.fillRect(gx, gy, 64, 64);
-          }
-        }
+        // Draw pre-rendered realistic static farm world in ONE ultra-fast call!
+        ctx.drawImage(bgCanvas, 0, 0);
 
-        // Dirt walking paths connecting stations to garden
-        ctx.fillStyle = '#c8a675';
-        roundRect(140, 200, WORLD_W - 280, 56, 26); ctx.fill();
-        roundRect(WORLD_W / 2 - 28, 175, 56, 120, 20); ctx.fill();
-        roundRect(182, 230, 56, 460, 24); ctx.fill();
-
-        // Wooden perimeter fence
-        ctx.strokeStyle = '#784824';
-        ctx.lineWidth = 10;
-        ctx.strokeRect(20, 20, WORLD_W - 40, WORLD_H - 40);
-
-        // Decor flowers
-        for (const f of decorFlowers) {
-          ctx.fillStyle = f.c;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Farm soil frame
-        ctx.fillStyle = 'rgba(68, 42, 20, 0.35)';
-        roundRect(GRID_START_X - 22, GRID_START_Y - 22, 4 * PLOT_W + 3 * PLOT_GAP_X + 44, 3 * PLOT_H + 2 * PLOT_GAP_Y + 44, 24);
-        ctx.fill();
-
-        // Draw 4 Stations
+        // Draw crisp Station Labels & Interactive Highlight Rings
         for (const st of STATIONS) {
           const isHl = target && target.kind === 'station' && target.station.id === st.id;
           ctx.save();
-          ctx.fillStyle = 'rgba(0,0,0,0.22)';
-          roundRect(st.x - st.w / 2 + 4, st.y - st.h / 2 + 8, st.w, st.h, 18); ctx.fill();
-
-          ctx.fillStyle = '#1e293b';
-          roundRect(st.x - st.w / 2, st.y - st.h / 2, st.w, st.h, 18); ctx.fill();
-          ctx.lineWidth = isHl ? 4 : 2.5;
-          ctx.strokeStyle = isHl ? '#bef264' : st.color;
-          ctx.stroke();
-
+          if (isHl) {
+            ctx.strokeStyle = '#bef264';
+            ctx.lineWidth = 4;
+            roundRect(st.x - st.w / 2 - 4, st.y - st.h / 2 - 4, st.w + 8, st.h + 8, 20);
+            ctx.stroke();
+          }
+          // Label pill
+          ctx.font = '800 13px Inter, sans-serif';
+          const tw = ctx.measureText(st.name).width + 20;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          roundRect(st.x - tw / 2, st.y + st.h / 2 - 22, tw, 24, 12);
+          ctx.fill();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '800 14px Inter, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(st.name, st.x, st.y - 4);
-          ctx.fillStyle = '#cbd5e1';
-          ctx.font = '600 11px Inter, sans-serif';
-          ctx.fillText(st.desc, st.x, st.y + 16);
+          ctx.fillText(st.name, st.x, st.y + st.h / 2 - 6);
           if (isHl) {
             ctx.fillStyle = '#bef264';
             ctx.font = '800 11px Inter, sans-serif';
-            ctx.fillText('[Space / Chạm]', st.x, st.y + 34);
+            ctx.fillText('[Space / Chạm]', st.x, st.y + st.h / 2 + 16);
           }
           ctx.restore();
         }
 
-        // Draw 12 Farm Plots
+        // Draw 12 Farm Plots with realistic soil & hand-drawn lemon trees
         for (let i = 0; i < state.plots.length; i++) {
           const p = state.plots[i];
           const r = getPlotRect(i);
@@ -1603,11 +1807,11 @@
 
           ctx.save();
           if (!p.unlocked) {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-            roundRect(r.x, r.y, r.w, r.h, 16); ctx.fill();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+            roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
             ctx.setLineDash([6, 5]);
             ctx.strokeStyle = isHl ? '#bef264' : 'rgba(255,255,255,0.35)';
-            ctx.lineWidth = isHl ? 3 : 2;
+            ctx.lineWidth = isHl ? 3.5 : 2;
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.textAlign = 'center';
@@ -1617,16 +1821,16 @@
             ctx.font = '800 12px JetBrains Mono, monospace';
             ctx.fillText(`${PLOT_UNLOCK_COSTS[i]} 🪙`, cx, cy + 22);
           } else {
-            // Tilled soil
-            ctx.fillStyle = p.seedId ? '#6b4226' : '#805232';
-            roundRect(r.x, r.y, r.w, r.h, 16); ctx.fill();
-            ctx.strokeStyle = isHl ? '#bef264' : (p.progress >= 100 ? '#a3e635' : '#4a2d18');
+            // Rich realistic loam soil
+            ctx.fillStyle = p.seedId ? '#59341b' : '#734525';
+            roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+            ctx.strokeStyle = isHl ? '#bef264' : (p.progress >= 100 ? '#a3e635' : '#3d2310');
             ctx.lineWidth = isHl ? 4 : (p.progress >= 100 ? 3 : 2);
             ctx.stroke();
 
-            // Soil furrows
-            ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-            ctx.lineWidth = 2;
+            // Tilled furrows
+            ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+            ctx.lineWidth = 2.5;
             for (let fy = r.y + 20; fy < r.y + r.h - 14; fy += 18) {
               ctx.beginPath();
               ctx.moveTo(r.x + 12, fy);
@@ -1637,31 +1841,26 @@
             if (p.seedId) {
               const seed = SEEDS.find((s) => s.id === p.seedId) || SEEDS[0];
               const pct = Math.min(100, Math.floor(p.progress));
-              const bob = pct >= 100 ? Math.sin(now / 220 + i) * 3 : 0;
-              let emoji = '🌱';
-              if (pct >= 100) emoji = seed.icon;
-              else if (pct >= 70) emoji = '🌼';
-              else if (pct >= 35) emoji = '🌿';
+              const bob = pct >= 100 ? Math.sin(now / 240 + i) * 2.5 : 0;
 
-              ctx.textAlign = 'center';
-              ctx.font = pct >= 100 ? '36px sans-serif' : '28px sans-serif';
-              ctx.fillText(emoji, cx, cy + 8 + bob);
+              drawRealisticPlant(cx, cy, pct, seed, bob);
 
               if (p.hasBug) {
-                ctx.font = '20px sans-serif';
+                ctx.font = '19px sans-serif';
+                ctx.textAlign = 'center';
                 ctx.fillText('🐛', r.x + r.w - 18, r.y + 22);
               }
 
-              // Progress bar
-              ctx.fillStyle = 'rgba(0,0,0,0.45)';
-              roundRect(r.x + 12, r.y + r.h - 16, r.w - 24, 7, 4); ctx.fill();
+              // Sleek progress bar
+              ctx.fillStyle = 'rgba(0,0,0,0.52)';
+              roundRect(r.x + 12, r.y + r.h - 14, r.w - 24, 6, 3); ctx.fill();
               ctx.fillStyle = pct >= 100 ? '#bef264' : seed.color;
-              roundRect(r.x + 12, r.y + r.h - 16, ((r.w - 24) * pct) / 100, 7, 4); ctx.fill();
+              roundRect(r.x + 12, r.y + r.h - 14, ((r.w - 24) * pct) / 100, 6, 3); ctx.fill();
             } else if (isHl) {
               ctx.textAlign = 'center';
               ctx.fillStyle = '#fef9c3';
-              ctx.font = '700 11px Inter, sans-serif';
-              ctx.fillText('Gieo hạt', cx, cy + 4);
+              ctx.font = '800 11px Inter, sans-serif';
+              ctx.fillText('Bấm gieo hạt', cx, cy + 4);
             }
           }
           ctx.restore();
