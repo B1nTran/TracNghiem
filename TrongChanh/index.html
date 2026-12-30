@@ -378,6 +378,17 @@
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
       }
 
+      // Auto-sync score to online Leaderboard (debounced, silent)
+      let autoSyncTimer = null;
+      let lastSyncedEarned = -1;
+      function scheduleAutoSyncLB() {
+        if (state.totalEarned <= lastSyncedEarned) return;
+        clearTimeout(autoSyncTimer);
+        autoSyncTimer = setTimeout(() => {
+          syncLB(true);
+        }, 5000);
+      }
+
       // Player entity (Big Bobblehead Goofy Farmer with REAL face!)
       const player = {
         x: WORLD_W / 2,
@@ -620,6 +631,7 @@
           spawnParticles(target.cx, target.cy, '#fb7185', 12);
           addFloatText(target.cx, target.cy - 18, `🐛 +${bonus} 🪙`, '#fde047');
           saveState();
+          scheduleAutoSyncLB();
           renderHud();
           return;
         }
@@ -668,6 +680,7 @@
         spawnParticles(target.cx, target.cy, '#38bdf8', 12);
         addFloatText(target.cx, target.cy - 16, `💧 +${boost}%`, '#7dd3fc');
         saveState();
+        scheduleAutoSyncLB();
         renderHud();
       }
 
@@ -693,6 +706,7 @@
         spawnParticles(target.cx, target.cy, '#e879f9', 16);
         addFloatText(target.cx, target.cy - 18, '✨ +50% Lớn nhanh!', '#f0abfc');
         saveState();
+        scheduleAutoSyncLB();
         renderHud();
       }
 
@@ -721,6 +735,7 @@
           }
         }
         saveState();
+        scheduleAutoSyncLB();
         renderHud();
       }
 
@@ -1071,6 +1086,7 @@
           state.quizSolved += 1;
           playTone(880, 0.11, 'triangle');
           showToast('🎉 Đúng rồi! +80 🪙 & +1 Phân bón ✨');
+          scheduleAutoSyncLB();
         } else {
           playTone(210, 0.1, 'sawtooth', 0.05);
           showToast(`❌ Sai rồi! Đáp án đúng là ${q.answer}`);
@@ -1116,6 +1132,7 @@
           state.quizSolved += 1;
           playTone(880, 0.12, 'triangle');
           showToast(`🎉 Đúng ${correctCnt}/4 ý! +${reward} 🪙${correctCnt >= 3 ? ' & +1 ✨' : ''}`);
+          scheduleAutoSyncLB();
         } else {
           playTone(210, 0.1, 'sawtooth', 0.05);
           showToast('❌ Đúng 0/4 ý — xem lại đáp án chuẩn bên dưới nhé!');
@@ -1148,13 +1165,13 @@
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
           </div>
-          <div id="lb-modal-list" class="space-y-1.5 text-xs py-2 text-center text-slate-400">Đang tải bảng xếp hạng...</div>
+          <div id="lb-modal-list" class="space-y-1.5 text-xs py-2 text-center text-slate-400">Đang đồng bộ &amp; tải bảng xếp hạng...</div>
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-            <span class="text-[11px] text-slate-400">Dùng chung tên đăng nhập web Ôn Tập 12</span>
-            <button onclick="window.__farm.syncLB()" class="px-4 py-2 rounded-full text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">Gửi điểm lên BXH ⬆️</button>
+            <span class="text-[11px] text-emerald-300 font-semibold">✓ Tự động gửi điểm lên BXH</span>
+            <button onclick="window.__farm.syncLB(false)" class="px-4 py-2 rounded-full text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">Cập nhật ngay ⬆️</button>
           </div>
         `);
-        await fetchLB();
+        await syncLB(true);
         renderLbList();
       }
 
@@ -1181,16 +1198,27 @@
         `).join('');
       }
 
-      async function syncLB() {
+      function getPlayerDisplayName() {
         let playerInfo = null;
         try { playerInfo = JSON.parse(localStorage.getItem('tin12_player') || 'null'); } catch {}
-        let name = playerInfo && playerInfo.name ? (playerInfo.className ? `${playerInfo.name} (${playerInfo.className})` : playerInfo.name) : '';
+        if (playerInfo && playerInfo.name) {
+          return playerInfo.className ? `${playerInfo.name} (${playerInfo.className})` : playerInfo.name;
+        }
+        return '';
+      }
+
+      async function syncLB(silent = false) {
+        let name = getPlayerDisplayName();
         if (!name) {
-          name = (window.prompt('Nhập tên của bạn để lên BXH Vườn Chanh:') || '').trim();
+          if (silent) {
+            await fetchLB();
+            return;
+          }
+          name = (window.prompt('Nhập tên của bạn để tự động lưu lên BXH Vườn Chanh:') || '').trim();
           if (!name) return;
           try { localStorage.setItem('tin12_player', JSON.stringify({ name, className: '' })); } catch {}
         }
-        showToast('Đang cập nhật BXH...');
+        if (!silent) showToast('Đang cập nhật BXH...');
         try {
           await fetchLB();
           const idx = lbData.findIndex((e) => String(e.name || '').toLowerCase() === name.toLowerCase());
@@ -1213,10 +1241,11 @@
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: 'value=' + encodeURIComponent(JSON.stringify(lbData))
           });
+          lastSyncedEarned = state.totalEarned;
           renderLbList();
-          showToast('Đã lên BXH Đại Gia thành công! 🏆');
+          if (!silent) showToast('Đã lên BXH Đại Gia thành công! 🏆');
         } catch {
-          showToast('Không thể kết nối BXH lúc này!');
+          if (!silent) showToast('Không thể kết nối BXH lúc này!');
         }
       }
 
@@ -1755,6 +1784,7 @@
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.sound = !state.sound;
         saveState();
+        scheduleAutoSyncLB();
         renderHud();
       });
       document.getElementById('modal-overlay').addEventListener('click', (e) => {
