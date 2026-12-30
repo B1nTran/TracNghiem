@@ -115,33 +115,40 @@
       border-color: rgba(186, 230, 253, 0.6);
       box-shadow: 0 4px 0 #075985, 0 8px 20px rgba(14, 165, 233, 0.35);
     }
-    @keyframes vipRainbowShift {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 220% 50%; }
+    @keyframes vipShimmerSweep {
+      0%   { background-position: 100% 0, 0% 50%; }
+      12%  { background-position: 92% 0, 24% 50%; }
+      62%  { background-position: 8% 0, 124% 50%; }
+      74%  { background-position: 0% 0, 148% 50%; }
+      100% { background-position: 0% 0, 200% 50%; }
     }
-    @keyframes vipCrownGlow {
-      0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85)); }
-      50% { transform: translateY(-2px) rotate(4deg) scale(1.1); filter: drop-shadow(0 0 10px rgba(251, 191, 36, 1)); }
+    @keyframes vipHueFlow {
+      0%   { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)) hue-rotate(0deg); }
+      50%  { filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.62)) hue-rotate(180deg); }
+      100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)) hue-rotate(360deg); }
     }
-    @keyframes vipSparkleTwinkle {
-      0%, 100% { opacity: 0.25; transform: scale(0.75); }
-      50% { opacity: 1; transform: scale(1.2); }
+    @keyframes vipCrownFloat {
+      0%, 100% { transform: translateY(0) rotate(-3deg) scale(1); }
+      50% { transform: translateY(-1.5px) rotate(3deg) scale(1.07); }
     }
-    .vip-danh-wrap { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
-    .vip-danh-crown { display: inline-flex; color: #facc15; animation: vipCrownGlow 2.4s ease-in-out infinite; flex-shrink: 0; }
+    .vip-danh-wrap { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
+    .vip-danh-crown { display: inline-flex; color: #38f9ff; animation: vipCrownFloat 2.6s ease-in-out infinite, vipHueFlow 5.5s linear infinite; flex-shrink: 0; }
     .vip-danh-text {
-      font-weight: 900;
-      background: linear-gradient(90deg, #ff2a5f 0%, #ff8a00 15%, #facc15 30%, #10b981 46%, #06b6d4 62%, #6366f1 78%, #e879f9 90%, #ff2a5f 100%);
-      background-size: 220% auto;
+      display: inline-block; position: relative; font-weight: 900; letter-spacing: 0.01em;
+      background-image:
+        linear-gradient(112deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 36%, rgba(255,255,255,0.28) 41%, rgba(255,255,255,0.9) 43%, rgba(255,255,255,0.18) 44.8%, #ffffff 47.5%, #ffffff 49.5%, rgba(255,255,255,0.16) 52%, rgba(255,255,255,0.86) 54.2%, rgba(255,255,255,0) 58%, rgba(255,255,255,0) 100%),
+        linear-gradient(95deg, #38f9ff 0%, #60a5fa 25%, #a855f7 50%, #f43f5e 75%, #38f9ff 100%);
+      background-size: 320% 100%, 200% 100%;
+      background-repeat: no-repeat, repeat;
+      background-position: 100% 0, 0% 50%;
       -webkit-background-clip: text; background-clip: text;
       color: transparent !important; -webkit-text-fill-color: transparent;
-      animation: vipRainbowShift 2.8s linear infinite;
-      filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.35));
+      animation: vipShimmerSweep 2.35s linear infinite, vipHueFlow 5.5s linear infinite;
+      will-change: background-position, filter;
     }
-    .vip-danh-sparkle { font-size: 10px; color: #fde047; text-shadow: 0 0 8px rgba(250, 204, 21, 0.95); animation: vipSparkleTwinkle 1.5s ease-in-out infinite; }
     .vip-danh-row {
-      background: linear-gradient(90deg, rgba(255,42,95,0.12), rgba(250,204,21,0.1), rgba(16,185,129,0.1), rgba(99,102,241,0.12), rgba(232,121,249,0.12)) !important;
-      border-color: rgba(250, 204, 21, 0.35) !important;
+      background: linear-gradient(90deg, rgba(56,189,248,0.12), rgba(139,92,246,0.12), rgba(244,63,94,0.08), transparent) !important;
+      border-color: rgba(129, 140, 248, 0.45) !important;
     }
     .wayfinder-btn {
       position: fixed;
@@ -1785,7 +1792,7 @@
       function renderVipName(name, isVip) {
         const safe = esc(name || 'Ẩn danh');
         if (!isVip) return `<span class="font-bold text-slate-100 truncate">${safe}</span>`;
-        return `<span class="vip-danh-wrap" title="Admin VIP đã xác thực"><span class="vip-danh-crown"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="rgba(250,204,21,0.35)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg></span><span class="vip-danh-text truncate">${safe}</span><span class="vip-danh-sparkle">✦</span></span>`;
+        return `<span class="vip-danh-wrap" title="Admin VIP đã xác thực"><span class="vip-danh-crown"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg></span><span class="vip-danh-text truncate">${safe}</span></span>`;
       }
 
       function renderLbList() {

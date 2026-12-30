@@ -100,22 +100,26 @@
     const style = document.createElement("style");
     style.id = "vip-danh-styles";
     style.textContent = `
-      @keyframes vipRainbowShift {
-        0% { background-position: 0% 50%; }
-        100% { background-position: 220% 50%; }
+      @keyframes vipShimmerSweep {
+        0%   { background-position: 100% 0, 0% 50%; }
+        12%  { background-position: 92% 0, 24% 50%; }
+        62%  { background-position: 8% 0, 124% 50%; }
+        74%  { background-position: 0% 0, 148% 50%; }
+        100% { background-position: 0% 0, 200% 50%; }
       }
-      @keyframes vipCrownGlow {
-        0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85)); }
-        50% { transform: translateY(-2px) rotate(4deg) scale(1.1); filter: drop-shadow(0 0 10px rgba(251, 191, 36, 1)) drop-shadow(0 0 14px rgba(236, 72, 153, 0.55)); }
+      @keyframes vipHueFlow {
+        0%   { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)) hue-rotate(0deg); }
+        50%  { filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.62)) hue-rotate(180deg); }
+        100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)) hue-rotate(360deg); }
       }
-      @keyframes vipSparkleTwinkle {
-        0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
-        50% { opacity: 1; transform: scale(1.2) rotate(20deg); }
+      @keyframes vipCrownFloat {
+        0%, 100% { transform: translateY(0) rotate(-3deg) scale(1); }
+        50% { transform: translateY(-1.5px) rotate(3deg) scale(1.07); }
       }
       .vip-danh-wrap {
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
+        gap: 0.34rem;
         position: relative;
         vertical-align: middle;
         max-width: 100%;
@@ -124,68 +128,90 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: #facc15;
-        animation: vipCrownGlow 2.4s ease-in-out infinite;
+        color: #0284c7;
+        animation: vipCrownFloat 2.6s ease-in-out infinite, vipHueFlow 5.5s linear infinite;
         flex-shrink: 0;
+      }
+      .dark .vip-danh-crown {
+        color: #38f9ff;
       }
       .vip-danh-crown svg {
         width: 1em;
         height: 1em;
         min-width: 14px;
         min-height: 14px;
-        fill: rgba(250, 204, 21, 0.35);
+        fill: currentColor;
+        fill-opacity: 0.22;
       }
       .vip-danh-text {
-        font-weight: 800;
-        background: linear-gradient(
-          90deg,
-          #ff2a5f 0%,
-          #ff8a00 15%,
-          #facc15 30%,
-          #10b981 46%,
-          #06b6d4 62%,
-          #6366f1 78%,
-          #e879f9 90%,
-          #ff2a5f 100%
-        );
-        background-size: 220% auto;
+        display: inline-block;
+        position: relative;
+        font-weight: 900;
+        letter-spacing: 0.01em;
+        background-image:
+          linear-gradient(
+            112deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0) 36%,
+            rgba(255, 255, 255, 0.26) 41%,
+            rgba(255, 255, 255, 0.88) 43%,
+            rgba(255, 255, 255, 0.16) 44.8%,
+            #ffffff 47.5%,
+            #ffffff 49.5%,
+            rgba(255, 255, 255, 0.15) 52%,
+            rgba(255, 255, 255, 0.84) 54.2%,
+            rgba(255, 255, 255, 0) 58%,
+            rgba(255, 255, 255, 0) 100%
+          ),
+          linear-gradient(
+            95deg,
+            #0284c7 0%,
+            #4f46e5 25%,
+            #9333ea 50%,
+            #e11d48 75%,
+            #0284c7 100%
+          );
+        background-size: 320% 100%, 200% 100%;
+        background-repeat: no-repeat, repeat;
+        background-position: 100% 0, 0% 50%;
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent !important;
         -webkit-text-fill-color: transparent;
-        animation: vipRainbowShift 2.8s linear infinite;
-        filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.32));
-        letter-spacing: -0.01em;
+        animation: vipShimmerSweep 2.35s linear infinite, vipHueFlow 5.5s linear infinite;
+        will-change: background-position, filter;
       }
-      .vip-danh-sparkle {
-        display: inline-block;
-        font-size: 0.72em;
-        line-height: 1;
-        color: #fde047;
-        text-shadow: 0 0 8px rgba(250, 204, 21, 0.95), 0 0 12px rgba(236, 72, 153, 0.75);
-        animation: vipSparkleTwinkle 1.5s ease-in-out infinite;
-        flex-shrink: 0;
-        user-select: none;
-      }
-      .vip-danh-sparkle-2 {
-        animation-delay: 0.75s;
-        color: #67e8f9;
-        text-shadow: 0 0 8px rgba(34, 211, 238, 0.95);
+      .dark .vip-danh-text {
+        background-image:
+          linear-gradient(
+            112deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0) 36%,
+            rgba(255, 255, 255, 0.28) 41%,
+            rgba(255, 255, 255, 0.9) 43%,
+            rgba(255, 255, 255, 0.18) 44.8%,
+            #ffffff 47.5%,
+            #ffffff 49.5%,
+            rgba(255, 255, 255, 0.16) 52%,
+            rgba(255, 255, 255, 0.86) 54.2%,
+            rgba(255, 255, 255, 0) 58%,
+            rgba(255, 255, 255, 0) 100%
+          ),
+          linear-gradient(
+            95deg,
+            #38f9ff 0%,
+            #60a5fa 25%,
+            #a855f7 50%,
+            #f43f5e 75%,
+            #38f9ff 100%
+          );
       }
       .vip-danh-row {
-        background: linear-gradient(90deg, rgba(255, 42, 95, 0.06), rgba(250, 204, 21, 0.06), rgba(16, 185, 129, 0.06), rgba(99, 102, 241, 0.07), rgba(232, 121, 249, 0.06)) !important;
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), rgba(139, 92, 246, 0.08), rgba(244, 63, 94, 0.05), transparent) !important;
+        box-shadow: inset 2px 0 0 rgba(129, 140, 248, 0.72);
       }
       .vip-danh-row:hover {
-        background: linear-gradient(90deg, rgba(255, 42, 95, 0.11), rgba(250, 204, 21, 0.1), rgba(16, 185, 129, 0.1), rgba(99, 102, 241, 0.12), rgba(232, 121, 249, 0.11)) !important;
-      }
-      .lite-mode .vip-danh-crown,
-      .lite-mode .vip-danh-sparkle {
-        animation: none !important;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .vip-danh-text, .vip-danh-crown, .vip-danh-sparkle {
-          animation: none !important;
-        }
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.13), rgba(139, 92, 246, 0.13), rgba(244, 63, 94, 0.09), transparent) !important;
       }
     `;
     document.head.appendChild(style);
@@ -195,10 +221,10 @@
     return Boolean(entry && entry.isVipDanh === true);
   }
 
-  function renderDisplayName(name, isVip, compact = false) {
+  function renderDisplayName(name, isVip) {
     const safe = escapeHtml(name || "");
     if (!isVip) return safe;
-    return `<span class="vip-danh-wrap" title="Admin VIP đã xác thực"><span class="vip-danh-crown" aria-hidden="true">${ICONS.crown}</span><span class="vip-danh-text truncate">${safe}</span>${compact ? "" : `<span class="vip-danh-sparkle" aria-hidden="true">✦</span><span class="vip-danh-sparkle vip-danh-sparkle-2" aria-hidden="true">✧</span>`}</span>`;
+    return `<span class="vip-danh-wrap" title="Admin VIP đã xác thực"><span class="vip-danh-crown" aria-hidden="true">${ICONS.crown}</span><span class="vip-danh-text truncate">${safe}</span></span>`;
   }
 
   const STORAGE_PREFIX = CONFIG.STORAGE_PREFIX || "tin12";
@@ -1762,7 +1788,7 @@
                 </button>
               `
             }
-            <button onclick="window.__xmasIntro?.open()" title="Xem lại Intro Giáng Sinh" aria-label="Xem lại Intro Giáng Sinh" class="btn btn-glass w-9 h-9 text-amber-500 dark:text-amber-300 hidden sm:inline-flex">
+            <button onclick="window.__newYearIntro?.open()" title="Xem lại lời chúc Happy New Year 2027" aria-label="Xem lại lời chúc Happy New Year 2027" class="btn btn-glass w-9 h-9 text-amber-500 dark:text-amber-300 inline-flex">
               ${ICONS.sparkles}
             </button>
             <button
@@ -1959,14 +1985,14 @@
       const isDanh = isProtectedDanhName(state.player.name);
       const isVerified = isDanh && isDanhVerified();
       return `
-        <div class="p-3.5 rounded-2xl border ${isVerified ? "border-amber-400/35 vip-danh-row" : "border-indigo-500/20 dark:border-white/10 bg-indigo-500/[0.06] dark:bg-white/[0.04]"} flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+        <div class="p-3.5 rounded-2xl border ${isVerified ? "border-indigo-400/40 vip-danh-row" : "border-indigo-500/20 dark:border-white/10 bg-indigo-500/[0.06] dark:bg-white/[0.04]"} flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-full ${isVerified ? "bg-gradient-to-br from-amber-400 via-pink-500 to-indigo-500 text-white shadow-md shadow-amber-500/25" : "bg-indigo-600 dark:bg-white text-white dark:text-zinc-950"} flex items-center justify-center font-bold text-sm shrink-0">
+            <div class="w-10 h-10 rounded-full ${isVerified ? "bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/30" : "bg-indigo-600 dark:bg-white text-white dark:text-zinc-950"} flex items-center justify-center font-bold text-sm shrink-0">
               ${isVerified ? ICONS.crown : escapeHtml(state.player.name.charAt(0).toUpperCase())}
             </div>
             <div class="min-w-0">
-              <div class="text-xs ${isVerified ? "text-amber-600 dark:text-amber-300" : "text-indigo-600 dark:text-indigo-300"} font-medium">
-                ${isVerified ? "Đã xác thực Admin VIP • Hiệu ứng 7 màu BXH" : isDanh ? "Tên Danh cần xác thực mật khẩu Admin" : "Đã lưu • Dùng chung tất cả môn &amp; Nông Trại"}
+              <div class="text-xs ${isVerified ? "text-cyan-600 dark:text-cyan-300" : "text-indigo-600 dark:text-indigo-300"} font-medium">
+                ${isVerified ? "Đã xác thực Admin VIP • Hiệu ứng đổi màu lấp lánh BXH" : isDanh ? "Tên Danh cần xác thực mật khẩu Admin" : "Đã lưu • Dùng chung tất cả môn &amp; Nông Trại"}
               </div>
               <div class="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 flex-wrap">
                 ${renderDisplayName(state.player.name, isVerified)}
