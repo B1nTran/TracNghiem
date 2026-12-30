@@ -27,10 +27,16 @@
     })();
   </script>
   <!-- Load ALL real Lịch Sử 12 (60 câu) & Tin Học 12 HK1 (70 câu: 63 TN + 7 Đ/S, chuẩn đáp án 100% từ data.js gốc) -->
-  <script src="../LichSu/data.js?v=20261230e"></script>
-  <script>window.CHANH_LS_DATA = (window.QUIZ_DATA || []).slice();</script>
-  <script src="../TinHoc/data.js?v=20261230e"></script>
-  <script>window.CHANH_TH_DATA = (window.QUIZ_DATA || []).slice();</script>
+  <script src="../LichSu/data.js?v=20261230f"></script>
+  <script>
+    window.CHANH_LS_DATA = (window.QUIZ_DATA || []).slice();
+    window.CHANH_LS_LESSONS = (window.QUIZ_LESSONS || []).slice();
+  </script>
+  <script src="../TinHoc/data.js?v=20261230f"></script>
+  <script>
+    window.CHANH_TH_DATA = (window.QUIZ_DATA || []).slice();
+    window.CHANH_TH_LESSONS = (window.QUIZ_LESSONS || []).slice();
+  </script>
   <style>
     html, body {
       margin: 0;
@@ -278,6 +284,9 @@
         <button id="btn-open-lb" type="button" class="hud-btn hud-btn-lb" title="Bảng Xếp Hạng Đại Gia Chanh">
           🏆 <span class="hidden sm:inline">Đại Gia Chanh</span><span class="sm:hidden">BXH</span>
         </button>
+        <button id="btn-bgm" type="button" class="hud-glass hud-btn" style="width:36px;padding:0;" title="Bật/Tắt nhạc Toi Toi Tòi Tòi">
+          🎵
+        </button>
         <button id="btn-sound" type="button" class="hud-glass hud-btn" style="width:36px;padding:0;" title="Bật/Tắt âm thanh">
           🔊
         </button>
@@ -346,11 +355,11 @@
       const LB_API = 'https://textdb.dev/api/data/tracnghiem-vuonchanh12-v1-5a9c2e7b4d1f8063';
 
       const SEEDS = [
-        { id: 'ta', name: 'Chanh ta', icon: '🍋', cost: 10, reward: 28, growSec: 12, color: '#a3e635', unlockTotal: 0 },
-        { id: 'khonghat', name: 'Không hạt', icon: '🟢', cost: 40, reward: 110, growSec: 18, color: '#34d399', unlockTotal: 80 },
-        { id: 'dao', name: 'Chanh đào', icon: '🌸', cost: 120, reward: 340, growSec: 26, color: '#fb7185', unlockTotal: 350 },
-        { id: 'matong', name: 'Mật ong', icon: '🍯', cost: 350, reward: 1000, growSec: 36, color: '#fbbf24', unlockTotal: 1200 },
-        { id: 'kimcuong', name: 'Kim cương', icon: '💎', cost: 1000, reward: 3000, growSec: 48, color: '#38bdf8', unlockTotal: 4000 }
+        { id: 'ta', name: 'Chanh vàng', icon: '🍋', cost: 10, reward: 28, growSec: 12, color: '#facc15', light: '#fef9c3', dark: '#b45309', unlockTotal: 0 },
+        { id: 'khonghat', name: 'Chanh xanh', icon: '🍋', cost: 40, reward: 110, growSec: 18, color: '#84cc16', light: '#ecfccb', dark: '#3f6212', unlockTotal: 80 },
+        { id: 'dao', name: 'Chanh đào', icon: '🌸', cost: 120, reward: 340, growSec: 26, color: '#fb7185', light: '#ffe4e6', dark: '#be123c', unlockTotal: 350 },
+        { id: 'matong', name: 'Mật ong', icon: '🍯', cost: 350, reward: 1000, growSec: 36, color: '#f59e0b', light: '#fef3c7', dark: '#92400e', unlockTotal: 1200 },
+        { id: 'kimcuong', name: 'Kim cương', icon: '💎', cost: 1000, reward: 3000, growSec: 48, color: '#38bdf8', light: '#e0f2fe', dark: '#0369a1', unlockTotal: 4000 }
       ];
 
       const PLOT_UNLOCK_COSTS = [0, 0, 0, 0, 80, 160, 300, 550, 900, 1400, 2200, 3500];
@@ -377,7 +386,7 @@
       const STATIONS = [
         { id: 'shop', name: '🏪 Cửa Hàng', short: '🏪 Shop', x: 210, y: 145, w: 150, h: 92, color: '#f59e0b', desc: 'Mua phân bón & nâng cấp' },
         { id: 'lb', name: '🏆 Đại Gia Chanh', short: '🏆 Đại Gia Chanh', x: 600, y: 135, w: 168, h: 86, color: '#eab308', desc: 'Bảng Xếp Hạng Online' },
-        { id: 'quiz', name: '📚 Trạm Ôn Sử & Tin', short: '📚 Ôn Sử/Tin', x: 985, y: 145, w: 185, h: 92, color: '#10b981', desc: 'Ôn bài nhận +80 🪙 & ✨' },
+        { id: 'quiz', name: '📚 Trạm Ôn Sử & Tin', short: '📚 Ôn Sử/Tin', x: 985, y: 145, w: 185, h: 92, color: '#10b981', desc: 'Ôn bài nhận +80 💰 & ✨' },
         { id: 'well', name: '💧 Giếng Nước', short: '💧 Giếng Nước', x: 210, y: 690, w: 120, h: 86, color: '#0ea5e9', desc: 'Chạy qua tự đầy nước 100%' }
       ];
 
@@ -404,8 +413,10 @@
           quizSolved: 0,
           quizStreak: 0,
           quizSubject: null, // 'lichsu' | 'tinhoc'
+          quizProgress: { lichsu: {}, tinhoc: {} },
           selectedSeed: 'ta',
           sound: true,
+          bgm: true,
           claimedQuests: [],
           upgrades: {
             speed: 1,         // 1..5
@@ -530,6 +541,118 @@
       let modalOpen = false;
       let lbData = [];
 
+      // Catchy "Toi Toi Tòi Tòi Toi Tòi Toi Toi" Farm BGM Synth + Optional Vocal Chant!
+      const BGM_NOTES = [
+        // Bar 1: Toi  Toi   Tòi   Tòi   Toi   Tòi   Toi   Toi
+        { f: 523.25, b: 130.81, ly: 'Toi' },
+        { f: 523.25, b: 0,      ly: 'Toi' },
+        { f: 392.00, b: 196.00, ly: 'Tòi' },
+        { f: 392.00, b: 0,      ly: 'Tòi' },
+        { f: 523.25, b: 130.81, ly: 'Toi' },
+        { f: 392.00, b: 196.00, ly: 'Tòi' },
+        { f: 659.25, b: 164.81, ly: 'Toi' },
+        { f: 523.25, b: 196.00, ly: 'Toi!' },
+        // Bar 2: Playful upbeat turnaround
+        { f: 587.33, b: 146.83, ly: 'Toi' },
+        { f: 587.33, b: 0,      ly: 'Toi' },
+        { f: 440.00, b: 220.00, ly: 'Tòi' },
+        { f: 440.00, b: 0,      ly: 'Tòi' },
+        { f: 587.33, b: 146.83, ly: 'Toi' },
+        { f: 440.00, b: 196.00, ly: 'Tòi' },
+        { f: 523.25, b: 130.81, ly: 'Toi' },
+        { f: 523.25, b: 0,      ly: 'Toi!' }
+      ];
+      let bgmStep = 0;
+      let bgmTimer = null;
+      let bgmUnlocked = false;
+      let bgmBarCount = 0;
+
+      function chantToiToi() {
+        if (!state.bgm || !('speechSynthesis' in window)) return;
+        try {
+          if (window.speechSynthesis.speaking) return;
+          const utt = new SpeechSynthesisUtterance('Toi, Toi, Tòi, Tòi, Toi, Tòi, Toi, Toi!');
+          utt.lang = 'vi-VN';
+          utt.rate = 1.28;
+          utt.pitch = 1.28;
+          utt.volume = 0.72;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const viVoice = voices.find((v) => /vi/i.test(v.lang));
+          if (viVoice) utt.voice = viVoice;
+          window.speechSynthesis.speak(utt);
+        } catch {}
+      }
+
+      function playBgmStep() {
+        if (!state.bgm || !bgmUnlocked) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const nowT = audioCtx.currentTime;
+          const step = BGM_NOTES[bgmStep % BGM_NOTES.length];
+
+          // Lead bouncy marimba/chiptune note
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(step.f, nowT);
+          gain.gain.setValueAtTime(0.055, nowT);
+          gain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.21);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(nowT);
+          osc.stop(nowT + 0.22);
+
+          // Bouncy bass note
+          if (step.b > 0) {
+            const bOsc = audioCtx.createOscillator();
+            const bGain = audioCtx.createGain();
+            bOsc.type = 'sine';
+            bOsc.frequency.setValueAtTime(step.b, nowT);
+            bGain.gain.setValueAtTime(0.045, nowT);
+            bGain.gain.exponentialRampToValueAtTime(0.001, nowT + 0.24);
+            bOsc.connect(bGain);
+            bGain.connect(audioCtx.destination);
+            bOsc.start(nowT);
+            bOsc.stop(nowT + 0.25);
+          }
+
+          // Every 2 loops (32 steps) when not in modal, sing "Toi Toi Tòi Tòi Toi Tòi Toi Toi!"
+          if (bgmStep % 32 === 0) {
+            bgmBarCount++;
+            if (!modalOpen && bgmBarCount % 2 === 1) {
+              chantToiToi();
+              if (player.speechTimer <= 0) {
+                sayMeme('🎵 Toi Toi Tòi Tòi Toi Tòi Toi Toi! 🎵', 3.0);
+              }
+            }
+          }
+          bgmStep++;
+        } catch {}
+      }
+
+      function startBgmLoop() {
+        if (bgmTimer) return;
+        bgmTimer = setInterval(playBgmStep, 260);
+      }
+
+      function stopBgmLoop() {
+        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+      }
+
+      function unlockAudioOnce() {
+        if (bgmUnlocked) return;
+        bgmUnlocked = true;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch {}
+        if (state.bgm) startBgmLoop();
+      }
+      window.addEventListener('pointerdown', unlockAudioOnce, { once: true });
+      window.addEventListener('keydown', unlockAudioOnce, { once: true });
+
       function playTone(freq, dur = 0.08, type = 'sine', vol = 0.06) {
         if (!state.sound) return;
         try {
@@ -642,14 +765,14 @@
         const p = state.plots[target.index];
         if (!p.unlocked) {
           iconEl.textContent = '🔓';
-          labelEl.textContent = `Mở ${PLOT_UNLOCK_COSTS[target.index]}🪙`;
+          labelEl.textContent = `Mở ${PLOT_UNLOCK_COSTS[target.index]}💰`;
         } else if (p.hasBug) {
           iconEl.textContent = '🐛';
           labelEl.textContent = 'Bắt sâu!';
         } else if (!p.seedId) {
           const s = SEEDS.find((x) => x.id === state.selectedSeed) || SEEDS[0];
           iconEl.textContent = s.icon;
-          labelEl.textContent = `Gieo (${s.cost}🪙)`;
+          labelEl.textContent = `Gieo (${s.cost}💰)`;
         } else if (p.progress >= 100) {
           iconEl.textContent = '🧺';
           labelEl.textContent = 'Thu hoạch!';
@@ -689,7 +812,7 @@
         if (!p.unlocked) {
           const cost = PLOT_UNLOCK_COSTS[idx] || 500;
           if (state.coins < cost) {
-            showToast(`Cần ${cost.toLocaleString('vi-VN')} 🪙 để mở ô đất này!`);
+            showToast(`Cần ${cost.toLocaleString('vi-VN')} 💰 để mở ô đất này!`);
             playTone(210, 0.1, 'sawtooth', 0.05);
             return;
           }
@@ -710,7 +833,7 @@
           state.totalEarned += bonus;
           playTone(800, 0.1, 'triangle');
           spawnParticles(target.cx, target.cy, '#fb7185', 12);
-          addFloatText(target.cx, target.cy - 18, `🐛 +${bonus} 🪙`, '#fde047');
+          addFloatText(target.cx, target.cy - 18, `🐛 +${bonus} 💰`, '#fde047');
           saveState();
           scheduleAutoSyncLB();
           renderHud();
@@ -724,7 +847,7 @@
             return;
           }
           if (state.coins < seed.cost) {
-            showToast(`Thiếu xu! Chạy sang Trạm Ôn Sử & Tin 📚 kiếm +80 🪙/câu nhé!`);
+            showToast(`Thiếu xu! Chạy sang Trạm Ôn Sử & Tin 📚 kiếm +80 💰/câu nhé!`);
             playTone(200, 0.1, 'sawtooth', 0.05);
             return;
           }
@@ -734,7 +857,7 @@
           p.wateredAt = 0;
           playTone(460, 0.08, 'sine');
           spawnParticles(target.cx, target.cy, '#84cc16', 10);
-          addFloatText(target.cx, target.cy - 16, `-${seed.cost} 🪙`, '#e2e8f0');
+          addFloatText(target.cx, target.cy - 16, `-${seed.cost} 💰`, '#e2e8f0');
           saveState();
           renderHud();
           return;
@@ -808,7 +931,7 @@
         if (withFx) {
           playTone(880, 0.12, 'triangle');
           spawnParticles(cx, cy, '#facc15', 18);
-          addFloatText(cx, cy - 20, `+${gain.toLocaleString('vi-VN')} 🪙`, '#fde047');
+          addFloatText(cx, cy - 20, `+${gain.toLocaleString('vi-VN')} 💰`, '#fde047');
           player.happyTimer = 0.7;
           sayMeme();
           if (seed.id === 'kimcuong' && typeof confetti === 'function') {
@@ -828,6 +951,11 @@
         document.getElementById('hud-water').textContent = `${Math.round(state.water)}%`;
         document.getElementById('hud-weather').textContent = currentWeather.label;
         document.getElementById('btn-sound').textContent = state.sound ? '🔊' : '🔇';
+        const bgmBtn = document.getElementById('btn-bgm');
+        if (bgmBtn) {
+          bgmBtn.textContent = state.bgm ? '🎵' : '🔇';
+          bgmBtn.style.opacity = state.bgm ? '1' : '0.55';
+        }
 
         // Update quest claimable badge
         const claimable = QUESTS.filter((q) => !(state.claimedQuests || []).includes(q.id) && q.getVal(state) >= q.target).length;
@@ -849,7 +977,7 @@
                 <span class="text-lg leading-none">${locked ? '🔒' : s.icon}</span>
                 <div class="leading-tight">
                   <div class="text-[11px] font-extrabold">${idx + 1}. ${s.name}</div>
-                  <div class="text-[10px] font-mono text-amber-300">${locked ? `${s.unlockTotal} xu` : `${s.cost}🪙 → ${getRewardCoins(s)}🪙`}</div>
+                  <div class="text-[10px] font-mono text-amber-300">${locked ? `${s.unlockTotal} xu` : `${s.cost}💰 → ${getRewardCoins(s)}💰`}</div>
                 </div>
               </button>
             `;
@@ -875,6 +1003,7 @@
       // Modals
       function closeModal() {
         modalOpen = false;
+        stopQuizTimer();
         document.getElementById('modal-overlay').classList.add('hidden');
       }
 
@@ -883,7 +1012,7 @@
         keys.w = keys.a = keys.s = keys.d = keys.up = keys.down = keys.left = keys.right = false;
         joyVec.x = 0; joyVec.y = 0;
         const box = document.getElementById('modal-box');
-        box.className = `w-full ${wide ? 'max-w-4xl h-[90vh] flex flex-col' : 'max-w-lg max-h-[88vh] overflow-y-auto'} hud-glass rounded-3xl p-4 sm:p-6 text-slate-100 space-y-4`;
+        box.className = `w-full ${wide ? 'max-w-4xl h-[92vh] flex flex-col' : 'max-w-xl max-h-[90vh] overflow-y-auto'} hud-glass rounded-3xl p-4 sm:p-6 text-slate-100 space-y-4`;
         box.innerHTML = html;
         document.getElementById('modal-overlay').classList.remove('hidden');
       }
@@ -894,7 +1023,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-lg font-black text-sky-300">🎯 Nhiệm Vụ Nông Trại Ba Toi</h2>
-              <p class="text-xs text-slate-400">Hoàn thành nhiệm vụ để nhận thêm Xu 🪙 &amp; Phân bón ✨</p>
+              <p class="text-xs text-slate-400">Hoàn thành nhiệm vụ để nhận thêm Xu 💰 &amp; Phân bón ✨</p>
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
           </div>
@@ -909,7 +1038,7 @@
                   <div class="flex items-center justify-between gap-2">
                     <div class="min-w-0">
                       <div class="text-xs sm:text-sm font-extrabold text-white">${q.title}</div>
-                      <div class="text-[11px] text-amber-300 font-semibold">Thưởng: +${q.coins.toLocaleString('vi-VN')} 🪙 &amp; +${q.fert} ✨</div>
+                      <div class="text-[11px] text-amber-300 font-semibold">Thưởng: +${q.coins.toLocaleString('vi-VN')} 💰 &amp; +${q.fert} ✨</div>
                     </div>
                     ${isClaimed
                       ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 shrink-0">Đã nhận ✓</span>'
@@ -939,7 +1068,7 @@
         state.fertilizer += q.fert;
         playTone(940, 0.16, 'triangle');
         if (typeof confetti === 'function') confetti({ particleCount: 45, spread: 65, origin: { y: 0.6 } });
-        showToast(`🎁 Hoàn thành nhiệm vụ! +${q.coins.toLocaleString('vi-VN')} 🪙 & +${q.fert} ✨`);
+        showToast(`🎁 Hoàn thành nhiệm vụ! +${q.coins.toLocaleString('vi-VN')} 💰 & +${q.fert} ✨`);
         saveState();
         scheduleAutoSyncLB();
         renderHud();
@@ -959,7 +1088,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-lg font-black text-amber-300">🏪 Cửa Hàng Nông Trại</h2>
-              <p class="text-xs text-slate-400">Xu hiện có: <strong class="text-amber-300 font-mono">${state.coins.toLocaleString('vi-VN')} 🪙</strong></p>
+              <p class="text-xs text-slate-400">Xu hiện có: <strong class="text-amber-300 font-mono">${state.coins.toLocaleString('vi-VN')} 💰</strong></p>
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
           </div>
@@ -976,7 +1105,7 @@
                 <button ${it.maxed ? 'disabled' : `onclick="window.__farm.buy('${it.key}')"`} class="px-3 py-1.5 rounded-full text-xs font-mono font-bold shrink-0 ${
                   it.maxed ? 'bg-emerald-500/20 text-emerald-300' : state.coins >= it.cost ? 'bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer' : 'bg-white/10 text-slate-400 cursor-pointer'
                 }">
-                  ${it.maxed ? 'Max ✓' : `${it.cost.toLocaleString('vi-VN')} 🪙`}
+                  ${it.maxed ? 'Max ✓' : `${it.cost.toLocaleString('vi-VN')} 💰`}
                 </button>
               </div>
             `).join('')}
@@ -986,25 +1115,25 @@
 
       function buyUpgrade(key) {
         if (key === 'fert') {
-          if (state.coins < 60) return showToast('Không đủ 60 🪙!');
+          if (state.coins < 60) return showToast('Không đủ 60 💰!');
           state.coins -= 60; state.fertilizer += 3;
         } else if (key === 'speed' && state.upgrades.speed < 5) {
           const c = state.upgrades.speed * 100;
-          if (state.coins < c) return showToast(`Cần ${c} 🪙!`);
+          if (state.coins < c) return showToast(`Cần ${c} 💰!`);
           state.coins -= c; state.upgrades.speed += 1;
         } else if (key === 'wateringCan' && state.upgrades.wateringCan < 5) {
           const c = state.upgrades.wateringCan * 130;
-          if (state.coins < c) return showToast(`Cần ${c} 🪙!`);
+          if (state.coins < c) return showToast(`Cần ${c} 💰!`);
           state.coins -= c; state.upgrades.wateringCan += 1;
         } else if (key === 'luckyCharm' && state.upgrades.luckyCharm < 5) {
           const c = (state.upgrades.luckyCharm + 1) * 280;
-          if (state.coins < c) return showToast(`Cần ${c} 🪙!`);
+          if (state.coins < c) return showToast(`Cần ${c} 💰!`);
           state.coins -= c; state.upgrades.luckyCharm += 1;
         } else if (key === 'autoWater' && !state.upgrades.autoWater) {
-          if (state.coins < 450) return showToast('Cần 450 🪙!');
+          if (state.coins < 450) return showToast('Cần 450 💰!');
           state.coins -= 450; state.upgrades.autoWater = 1;
         } else if (key === 'autoHarvest' && !state.upgrades.autoHarvest) {
-          if (state.coins < 900) return showToast('Cần 900 🪙!');
+          if (state.coins < 900) return showToast('Cần 900 💰!');
           state.coins -= 900; state.upgrades.autoHarvest = 1;
         }
         playTone(760, 0.12, 'triangle');
@@ -1013,10 +1142,42 @@
         openShopModal();
       }
 
-      // Real Lịch Sử 12 (60 câu) & Tin Học 12 HK1 (70 câu: 63 TN + 7 Đ/S) Scrollable Quiz Station
-      const quizSessionAnswers = { lichsu: {}, tinhoc: {} };
+      // Real Lịch Sử 12 (60 câu) & Tin Học 12 HK1 (70 câu: 63 TN + 7 Đ/S) — PRO STUDY HUB
+      if (!state.quizProgress || typeof state.quizProgress !== 'object') {
+        state.quizProgress = { lichsu: {}, tinhoc: {} };
+      }
+      if (!state.quizProgress.lichsu) state.quizProgress.lichsu = {};
+      if (!state.quizProgress.tinhoc) state.quizProgress.tinhoc = {};
       const quizTfDraft = {};
-      let quizTypeFilter = 'all'; // 'all' | 'mcq' | 'tf'
+      let quizTypeFilter = 'all';   // 'all' | 'unanswered' | 'wrong' | 'mcq' | 'tf'
+      let quizLessonFilter = 'all'; // 'all' | lessonId
+      let quizSearchQuery = '';
+      let quizShuffledOrder = null; // array of question ids when shuffled or sprint
+      let quizSprintMode = false;   // 10-question x2 coin sprint!
+      let quizSprintBonusPaid = false;
+      let quizShowNavGrid = false;
+      let quizTimerSec = 0;
+      let quizTimerInterval = null;
+
+      function startQuizTimer() {
+        stopQuizTimer();
+        quizTimerInterval = setInterval(() => {
+          quizTimerSec++;
+          const el = document.getElementById('quiz-timer-val');
+          if (el) {
+            const m = String(Math.floor(quizTimerSec / 60)).padStart(2, '0');
+            const s = String(quizTimerSec % 60).padStart(2, '0');
+            el.textContent = `${m}:${s}`;
+          }
+        }, 1000);
+      }
+
+      function stopQuizTimer() {
+        if (quizTimerInterval) {
+          clearInterval(quizTimerInterval);
+          quizTimerInterval = null;
+        }
+      }
 
       function esc(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1026,52 +1187,174 @@
         return subj === 'lichsu' ? (window.CHANH_LS_DATA || []) : (window.CHANH_TH_DATA || []);
       }
 
+      function getSubjLessons(subj) {
+        return subj === 'lichsu' ? (window.CHANH_LS_LESSONS || []) : (window.CHANH_TH_LESSONS || []);
+      }
+
+      function getSubjStats(subj) {
+        const list = getSubjQuestions(subj);
+        const map = (state.quizProgress && state.quizProgress[subj]) || {};
+        let done = 0, correctPts = 0, totalPts = 0, wrongQ = 0, correctQ = 0;
+        for (const q of list) {
+          const pts = q.type === 'tf' ? (q.statements || []).length : 1;
+          totalPts += pts;
+          const r = map[q.id];
+          if (r) {
+            done++;
+            if (r.ok) correctQ++;
+            else wrongQ++;
+            correctPts += q.type === 'tf' ? (r.correctCnt || 0) : (r.ok ? 1 : 0);
+          }
+        }
+        const pctDone = list.length ? Math.round((done / list.length) * 100) : 0;
+        const score10 = totalPts ? ((correctPts / totalPts) * 10).toFixed(2) : '0.00';
+        const accPct = done ? Math.round((correctQ / done) * 100) : 0;
+        return { total: list.length, done, correctQ, wrongQ, pctDone, score10, accPct };
+      }
+
       function openQuizPickerModal() {
-        const lsCount = (window.CHANH_LS_DATA || []).length;
-        const thCount = (window.CHANH_TH_DATA || []).length;
+        stopQuizTimer();
+        const lsStat = getSubjStats('lichsu');
+        const thStat = getSubjStats('tinhoc');
+        const lsLessons = getSubjLessons('lichsu');
+        const thLessons = getSubjLessons('tinhoc');
+
         showModal(`
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">📚 Trạm Ôn Bài Kiếm Xu</span>
-              <h2 class="text-lg font-black text-white mt-1.5">Chọn 1 môn để ôn</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Bảng ôn lớn cuộn hết tất cả câu hỏi • Đúng mỗi câu nhận <strong class="text-amber-300">+80 🪙</strong> &amp; <strong class="text-fuchsia-300">+1 Phân bón ✨</strong></p>
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">📚 TRẠM ÔN THI KHỐI 12</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/35">💰 ${state.coins.toLocaleString('vi-VN')} Xu</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-black text-white mt-1.5 tracking-tight">Chọn môn ôn tập kiếm Xu</h2>
+                <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                  Chuẩn 100% đề cương Khối 12 • Tự động lưu tiến độ &amp; câu hay sai • Đúng mỗi câu <strong class="text-amber-300">+80 💰 &amp; +1 ✨</strong> (Thi nhanh 10 câu <strong class="text-lime-300">×2 Xu!</strong>)
+                </p>
+              </div>
+              <button onclick="window.__farm.closeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0 font-bold">✕</button>
             </div>
-            <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0">✕</button>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <button type="button" onclick="window.__farm.setQuizSubj('lichsu')" class="p-4 rounded-2xl bg-amber-500/12 hover:bg-amber-500/22 border border-amber-400/40 text-left transition-all cursor-pointer space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-2xl">🏛️</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200">${lsCount} câu</span>
-              </div>
-              <div class="text-base font-black text-amber-200">Lịch Sử 12</div>
-              <div class="text-xs text-slate-300 leading-relaxed">Toàn bộ 60 câu: Chống Pháp, chống Mỹ &amp; Bảo vệ Tổ quốc</div>
-            </button>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <!-- Lịch Sử 12 Card -->
+              <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/18 via-orange-500/10 to-slate-900/60 border border-amber-400/40 space-y-3.5 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-11 h-11 rounded-2xl bg-amber-500/25 border border-amber-400/45 flex items-center justify-center text-2xl shadow-inner">🏛️</div>
+                      <div>
+                        <div class="text-base font-black text-amber-200 leading-tight">Lịch Sử 12</div>
+                        <div class="text-[11px] text-amber-100/75 font-semibold">${lsStat.total} câu Trắc nghiệm</div>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-sm font-mono font-black text-amber-300">${lsStat.score10}/10</div>
+                      <div class="text-[10px] text-slate-300">${lsStat.done}/${lsStat.total} câu</div>
+                    </div>
+                  </div>
 
-            <button type="button" onclick="window.__farm.setQuizSubj('tinhoc')" class="p-4 rounded-2xl bg-indigo-500/12 hover:bg-indigo-500/22 border border-indigo-400/40 text-left transition-all cursor-pointer space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-2xl">💻</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-200">${thCount} câu HK1</span>
+                  <div class="space-y-1">
+                    <div class="w-full h-2 rounded-full bg-black/35 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-400" style="width:${lsStat.pctDone}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-300">
+                      <span>Tiến độ: <strong class="text-white">${lsStat.pctDone}%</strong></span>
+                      ${lsStat.wrongQ > 0 ? `<span class="text-rose-300 font-bold">⚠ ${lsStat.wrongQ} câu hay sai</span>` : '<span class="text-emerald-300">Chống Pháp • Mỹ • BVTQ</span>'}
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    ${lsLessons.map((l) => `
+                      <button type="button" onclick="window.__farm.openLesson('lichsu', '${l.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-black/30 hover:bg-amber-400/25 text-amber-100 border border-amber-400/25 cursor-pointer transition-colors">
+                        ${esc(l.name)}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                  <button type="button" onclick="window.__farm.setQuizSubj('lichsu')" class="py-2.5 px-3 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer shadow-sm">
+                    📖 Ôn cả 60 câu
+                  </button>
+                  <button type="button" onclick="window.__farm.startSprint('lichsu')" class="py-2.5 px-3 rounded-xl text-xs font-black bg-white/12 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 cursor-pointer">
+                    ⚡ Thi 10 câu (×2 💰)
+                  </button>
+                </div>
               </div>
-              <div class="text-base font-black text-indigo-200">Tin Học 12</div>
-              <div class="text-xs text-slate-300 leading-relaxed">Toàn bộ 70 câu HK1 (63 TN + 7 Đúng/Sai, Bài 9 → 14)</div>
-            </button>
+
+              <!-- Tin Học 12 Card -->
+              <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-sky-500/10 to-slate-900/60 border border-indigo-400/40 space-y-3.5 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-11 h-11 rounded-2xl bg-indigo-500/25 border border-indigo-400/45 flex items-center justify-center text-2xl shadow-inner">💻</div>
+                      <div>
+                        <div class="text-base font-black text-indigo-200 leading-tight">Tin Học 12 HK1</div>
+                        <div class="text-[11px] text-indigo-100/75 font-semibold">63 TN + 7 Đúng/Sai (70 câu)</div>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-sm font-mono font-black text-indigo-300">${thStat.score10}/10</div>
+                      <div class="text-[10px] text-slate-300">${thStat.done}/${thStat.total} câu</div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1">
+                    <div class="w-full h-2 rounded-full bg-black/35 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-indigo-400 to-sky-400" style="width:${thStat.pctDone}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-300">
+                      <span>Tiến độ: <strong class="text-white">${thStat.pctDone}%</strong></span>
+                      ${thStat.wrongQ > 0 ? `<span class="text-rose-300 font-bold">⚠ ${thStat.wrongQ} câu hay sai</span>` : '<span class="text-sky-300">HTML • Bảng • Form • CSS</span>'}
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    ${thLessons.map((l) => `
+                      <button type="button" onclick="window.__farm.openLesson('tinhoc', '${l.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-black/30 hover:bg-indigo-400/25 text-indigo-100 border border-indigo-400/25 cursor-pointer transition-colors">
+                        ${esc(l.name)}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                  <button type="button" onclick="window.__farm.setQuizSubj('tinhoc')" class="py-2.5 px-3 rounded-xl text-xs font-black bg-indigo-400 hover:bg-indigo-300 text-slate-950 cursor-pointer shadow-sm">
+                    📖 Ôn cả 70 câu
+                  </button>
+                  <button type="button" onclick="window.__farm.startSprint('tinhoc')" class="py-2.5 px-3 rounded-xl text-xs font-black bg-white/12 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 cursor-pointer">
+                    ⚡ Thi 10 câu (×2 💰)
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         `, false);
       }
 
-      function renderQuizCardHtml(q, idx, subj) {
-        const doneMap = quizSessionAnswers[subj] || {};
+      function getWorkingQuizList(subj) {
+        const all = getSubjQuestions(subj);
+        if (quizShuffledOrder && Array.isArray(quizShuffledOrder)) {
+          const byId = new Map(all.map((q) => [q.id, q]));
+          return quizShuffledOrder.map((id) => byId.get(id)).filter(Boolean);
+        }
+        return all;
+      }
+
+      function renderQuizCardHtml(q, displayIdx, subj) {
+        const doneMap = state.quizProgress[subj] || {};
         const record = doneMap[q.id];
 
         if (q.type === 'tf') {
           const draft = quizTfDraft[q.id] || {};
           return `
-            <div id="qcard-${q.id}" class="p-4 rounded-2xl bg-white/[0.05] border ${record ? (record.ok ? 'border-emerald-400/50' : 'border-rose-400/50') : 'border-white/10'} space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/25 text-indigo-200">Câu ${idx + 1} • Đúng / Sai</span>
-                <span class="text-[11px] text-slate-400">${esc(q.lessonName || '')}</span>
+            <div id="qcard-${q.id}" class="p-4 rounded-2xl bg-slate-900/65 border ${record ? (record.ok ? 'border-emerald-400/60 bg-emerald-950/20' : 'border-rose-400/60 bg-rose-950/20') : 'border-white/12'} space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-500/30 text-indigo-200 border border-indigo-400/35">Câu ${displayIdx + 1}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-200">Đúng / Sai (4 ý)</span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-400">${esc(q.lessonName || '')} • ${esc(q.numberLabel || '')}</span>
               </div>
               <div class="text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-100">${esc(q.question)}</div>
               <div class="space-y-2">
@@ -1079,16 +1362,16 @@
                   const chosen = record ? record.choices[s.key] : draft[s.key];
                   const isRight = record && chosen === s.answer;
                   return `
-                    <div class="p-2.5 rounded-xl border ${record ? (isRight ? 'border-emerald-400/40 bg-emerald-500/10' : 'border-rose-400/40 bg-rose-500/10') : 'border-white/10 bg-white/[0.03]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div class="text-xs sm:text-sm text-slate-100 leading-relaxed"><span class="font-bold text-indigo-300 mr-1">${s.key})</span>${esc(s.text)}</div>
+                    <div class="p-2.5 sm:p-3 rounded-xl border ${record ? (isRight ? 'border-emerald-400/45 bg-emerald-500/12' : 'border-rose-400/45 bg-rose-500/12') : 'border-white/10 bg-white/[0.03]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div class="text-xs sm:text-sm text-slate-100 leading-relaxed"><span class="font-extrabold text-indigo-300 mr-1.5">${s.key})</span>${esc(s.text)}</div>
                       ${record
                         ? `<div class="flex items-center gap-1.5 shrink-0 text-[11px] font-bold">
-                            <span class="px-2 py-0.5 rounded bg-white/10 text-slate-200">Chọn: ${chosen ? 'Đúng' : 'Sai'}</span>
-                            <span class="px-2 py-0.5 rounded ${s.answer ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">Đáp án: ${s.answer ? 'Đúng' : 'Sai'}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-black/35 text-slate-200">Chọn: ${chosen ? 'Đúng' : 'Sai'}</span>
+                            <span class="px-2 py-0.5 rounded-md ${s.answer ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">Đáp án: ${s.answer ? 'Đúng' : 'Sai'}</span>
                           </div>`
                         : `<div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" data-tf-q="${q.id}" data-tf-k="${s.key}" data-tf-v="true" onclick="window.__farm.pickTf('${q.id}', '${s.key}', true)" class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${chosen === true ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-white/10 text-slate-200 border-white/15 hover:bg-emerald-500/25'}">Đúng</button>
-                            <button type="button" data-tf-q="${q.id}" data-tf-k="${s.key}" data-tf-v="false" onclick="window.__farm.pickTf('${q.id}', '${s.key}', false)" class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${chosen === false ? 'bg-rose-500 text-white border-rose-300' : 'bg-white/10 text-slate-200 border-white/15 hover:bg-rose-500/25'}">Sai</button>
+                            <button type="button" data-tf-q="${q.id}" data-tf-k="${s.key}" data-tf-v="true" onclick="window.__farm.pickTf('${q.id}', '${s.key}', true)" class="px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${chosen === true ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-white/10 text-slate-200 border-white/15 hover:bg-emerald-500/25'}">Đúng</button>
+                            <button type="button" data-tf-q="${q.id}" data-tf-k="${s.key}" data-tf-v="false" onclick="window.__farm.pickTf('${q.id}', '${s.key}', false)" class="px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${chosen === false ? 'bg-rose-500 text-white border-rose-300' : 'bg-white/10 text-slate-200 border-white/15 hover:bg-rose-500/25'}">Sai</button>
                           </div>`
                       }
                     </div>
@@ -1096,96 +1379,172 @@
                 }).join('')}
               </div>
               ${!record
-                ? `<button type="button" onclick="window.__farm.submitTf('${subj}', '${q.id}', ${idx})" class="px-4 py-2 rounded-full text-xs font-black bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer">Chấm câu này ✓</button>`
-                : `<div class="p-2.5 rounded-xl bg-amber-500/12 border border-amber-400/25 text-xs text-amber-100 leading-relaxed">💡 ${esc(q.explanation || '')}</div>`
+                ? `<button type="button" onclick="window.__farm.submitTf('${subj}', '${q.id}', ${displayIdx})" class="px-4 py-2 rounded-full text-xs font-black bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer shadow-sm">Chấm 4 ý ngay ✓</button>`
+                : `<div class="p-3 rounded-xl bg-amber-500/12 border border-amber-400/30 text-xs text-amber-100 leading-relaxed">💡 <strong>Giải thích:</strong> ${esc(q.explanation || '')}</div>`
               }
             </div>
           `;
         }
 
         return `
-          <div id="qcard-${q.id}" class="p-4 rounded-2xl bg-white/[0.05] border ${record ? (record.ok ? 'border-emerald-400/50' : 'border-rose-400/50') : 'border-white/10'} space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subj === 'lichsu' ? 'bg-amber-500/20 text-amber-200' : 'bg-indigo-500/20 text-indigo-200'}">Câu ${idx + 1}</span>
-              <span class="text-[11px] text-slate-400">${esc(q.lessonName || '')}</span>
+          <div id="qcard-${q.id}" class="p-4 rounded-2xl bg-slate-900/65 border ${record ? (record.ok ? 'border-emerald-400/60 bg-emerald-950/20' : 'border-rose-400/60 bg-rose-950/20') : 'border-white/12'} space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${subj === 'lichsu' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/35' : 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/35'}">Câu ${displayIdx + 1}</span>
+                ${record ? `<span class="text-[11px] font-extrabold ${record.ok ? 'text-emerald-300' : 'text-rose-300'}">${record.ok ? '✓ Chính xác' : '✗ Cần ôn lại'}</span>` : ''}
+              </div>
+              <span class="text-[11px] font-semibold text-slate-400">${esc(q.lessonName || '')} • ${esc(q.numberLabel || '')}</span>
             </div>
             <div class="text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-100">${esc(q.question)}</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${Object.entries(q.options || {}).map(([k, v]) => {
-                let cls = 'bg-white/[0.05] hover:bg-emerald-500/20 border-white/10 hover:border-emerald-400/50 text-slate-100';
+                let cls = 'bg-white/[0.05] hover:bg-emerald-500/20 border-white/12 hover:border-emerald-400/55 text-slate-100';
+                let badge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-white/10 font-mono font-bold text-xs text-emerald-300 shrink-0">${k}</span>`;
                 if (record) {
-                  if (k === q.answer) cls = 'bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold';
-                  else if (k === record.choice && !record.ok) cls = 'bg-rose-500/25 border-rose-400 text-rose-200';
-                  else cls = 'bg-white/[0.02] border-white/5 text-slate-400 opacity-70';
+                  if (k === q.answer) {
+                    cls = 'bg-emerald-500/25 border-emerald-400 text-emerald-50 font-bold';
+                    badge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500 font-mono font-black text-xs text-slate-950 shrink-0">✓</span>`;
+                  } else if (k === record.choice && !record.ok) {
+                    cls = 'bg-rose-500/25 border-rose-400 text-rose-100';
+                    badge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-rose-500 font-mono font-black text-xs text-white shrink-0">✗</span>`;
+                  } else {
+                    cls = 'bg-white/[0.02] border-white/5 text-slate-400 opacity-65';
+                  }
                 }
                 return `
-                  <button type="button" ${record ? 'disabled' : `onclick="window.__farm.answerMcq('${subj}', '${q.id}', '${k}', ${idx})"`} class="w-full text-left p-2.5 sm:p-3 rounded-xl border text-xs sm:text-sm transition-all ${record ? 'cursor-default' : 'cursor-pointer'} ${cls}">
-                    <span class="font-mono font-bold text-emerald-300 mr-1.5">${k}.</span>${esc(v)}
+                  <button type="button" ${record ? 'disabled' : `onclick="window.__farm.answerMcq('${subj}', '${q.id}', '${k}', ${displayIdx})"`} class="w-full text-left p-2.5 sm:p-3 rounded-xl border text-xs sm:text-sm transition-all flex items-start gap-2.5 ${record ? 'cursor-default' : 'cursor-pointer'} ${cls}">
+                    ${badge}
+                    <span class="leading-relaxed pt-0.5">${esc(v)}</span>
                   </button>
                 `;
               }).join('')}
             </div>
-            ${record && q.explanation ? `<div class="p-2.5 rounded-xl bg-amber-500/12 border border-amber-400/25 text-xs text-amber-100 leading-relaxed">💡 ${esc(q.explanation)}</div>` : ''}
+            ${record && q.explanation ? `<div class="p-3 rounded-xl bg-amber-500/12 border border-amber-400/30 text-xs text-amber-100 leading-relaxed">💡 <strong>Giải thích:</strong> ${esc(q.explanation)}</div>` : ''}
           </div>
         `;
       }
 
-      function openQuizModal(forceSubj) {
+      function renderQuizNavGridHtml(workingList, subj) {
+        if (!quizShowNavGrid) return '';
+        const doneMap = state.quizProgress[subj] || {};
+        return `
+          <div id="quiz-nav-grid" class="p-3 rounded-2xl bg-black/35 border border-white/10 max-h-36 overflow-y-auto">
+            <div class="flex flex-wrap gap-1.5">
+              ${workingList.map((q, idx) => {
+                const r = doneMap[q.id];
+                const cls = r
+                  ? (r.ok ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-rose-500 text-white border-rose-300')
+                  : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/25';
+                return `<button type="button" onclick="window.__farm.jumpToQ('${q.id}')" class="w-8 h-8 rounded-lg border text-xs font-mono font-bold cursor-pointer ${cls}">${idx + 1}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function openQuizModal(forceSubj, keepTimer = false) {
         const subj = forceSubj || state.quizSubject;
         if (subj !== 'lichsu' && subj !== 'tinhoc') {
           return openQuizPickerModal();
         }
         state.quizSubject = subj;
-        const allList = getSubjQuestions(subj);
+        if (!keepTimer) {
+          quizTimerSec = 0;
+          startQuizTimer();
+        }
+        const workingList = getWorkingQuizList(subj);
+        const lessons = getSubjLessons(subj);
         const isSu = subj === 'lichsu';
-        const tfCount = allList.filter((q) => q.type === 'tf').length;
-        const mcqCount = allList.filter((q) => q.type === 'mcq').length;
-        if (isSu || tfCount === 0) quizTypeFilter = 'all';
-        const visibleList = quizTypeFilter === 'all'
-          ? allList
-          : allList.filter((q) => q.type === quizTypeFilter);
-        const doneCount = Object.keys(quizSessionAnswers[subj] || {}).length;
-        const wrongCount = Object.values(quizSessionAnswers[subj] || {}).filter((r) => !r.ok).length;
+        const doneMap = state.quizProgress[subj] || {};
+        const tfCount = workingList.filter((q) => q.type === 'tf').length;
+
+        const qLower = quizSearchQuery.trim().toLowerCase();
+        const visibleList = workingList.filter((q) => {
+          if (quizLessonFilter !== 'all' && q.lessonId !== quizLessonFilter) return false;
+          if (quizTypeFilter === 'mcq' && q.type !== 'mcq') return false;
+          if (quizTypeFilter === 'tf' && q.type !== 'tf') return false;
+          if (quizTypeFilter === 'unanswered' && doneMap[q.id]) return false;
+          if (quizTypeFilter === 'wrong' && (!doneMap[q.id] || doneMap[q.id].ok)) return false;
+          if (qLower && !String(q.question || '').toLowerCase().includes(qLower)) return false;
+          return true;
+        });
+
+        const doneCount = workingList.filter((q) => doneMap[q.id]).length;
+        const wrongCount = workingList.filter((q) => doneMap[q.id] && !doneMap[q.id].ok).length;
+        const st = getSubjStats(subj);
+        const pctBar = workingList.length ? Math.round((doneCount / workingList.length) * 100) : 0;
+        const mStr = String(Math.floor(quizTimerSec / 60)).padStart(2, '0');
+        const sStr = String(quizTimerSec % 60).padStart(2, '0');
 
         showModal(`
-          <div class="shrink-0 space-y-3 pb-3 border-b border-white/10">
+          <div class="shrink-0 space-y-2.5 pb-3 border-b border-white/10">
+            <!-- Row 1: Title, Score, Timer, Coins, Back/Close -->
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isSu ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/35'}">${isSu ? '🏛️ Lịch Sử 12' : '💻 Tin Học 12 HK1'}</span>
-                  <span id="quiz-progress-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200">Đã làm: ${doneCount}/${allList.length} câu</span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">🪙 <span id="quiz-modal-coins">${state.coins.toLocaleString('vi-VN')}</span></span>
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button onclick="window.__farm.openQuizPicker()" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">← Chọn môn</button>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isSu ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40' : 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40'}">
+                    ${quizSprintMode ? '⚡ Thi nhanh 10 câu (×2 💰)' : (isSu ? '🏛️ Lịch Sử 12' : '💻 Tin Học 12 HK1')}
+                  </span>
+                  <span id="quiz-score-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">${st.score10}/10 điểm</span>
+                  <span id="quiz-progress-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200">${doneCount}/${workingList.length} câu</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sky-500/20 text-sky-200">⏱ <span id="quiz-timer-val">${mStr}:${sStr}</span></span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300">💰 <span id="quiz-modal-coins">${state.coins.toLocaleString('vi-VN')}</span></span>
                 </div>
-                <h2 class="text-base sm:text-lg font-black text-white mt-1">Kéo xuống để ôn toàn bộ ${allList.length} câu ${isSu ? 'Lịch Sử 12' : 'Tin Học 12'}</h2>
+                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mt-1">
+                  <div id="quiz-progress-bar" class="h-full rounded-full transition-all duration-300 ${isSu ? 'bg-amber-400' : 'bg-indigo-400'}" style="width:${pctBar}%"></div>
+                </div>
               </div>
               <button onclick="window.__farm.closeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0 font-bold">✕</button>
             </div>
 
-            <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <button onclick="window.__farm.setQuizSubj('lichsu')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer ${isSu ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">🏛️ Lịch Sử 12 (60)</button>
-                <button onclick="window.__farm.setQuizSubj('tinhoc')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer ${!isSu ? 'bg-indigo-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">💻 Tin Học 12 (70)</button>
-                <button onclick="window.__farm.resetQuiz('${subj}', false)" class="px-3 py-1.5 rounded-full font-bold cursor-pointer bg-white/12 hover:bg-white/25 text-white border border-white/20" title="Xóa bài làm để làm lại từ đầu">🔄 Làm lại</button>
-                <button id="btn-retry-wrong" onclick="window.__farm.resetQuiz('${subj}', true)" class="${wrongCount > 0 ? '' : 'hidden '}px-3 py-1.5 rounded-full font-bold cursor-pointer bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40">🎯 Làm lại câu sai (${wrongCount})</button>
-              </div>
-              ${tfCount > 0 ? `
-                <div class="flex items-center gap-1">
-                  <button onclick="window.__farm.setQuizFilter('all')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'all' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Tất cả (${allList.length})</button>
-                  <button onclick="window.__farm.setQuizFilter('mcq')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'mcq' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">TN (${mcqCount})</button>
-                  <button onclick="window.__farm.setQuizFilter('tf')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'tf' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Đúng/Sai (${tfCount})</button>
-                </div>
-              ` : `<span class="text-[11px] text-emerald-300 font-semibold">Đúng mỗi câu: +80 🪙 &amp; +1 ✨</span>`}
+            <!-- Row 2: Search + Lesson Select + Quick Actions -->
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <input
+                id="quiz-search-input"
+                type="search"
+                value="${esc(quizSearchQuery)}"
+                placeholder="🔍 Tìm câu hỏi..."
+                oninput="window.__farm.setQuizSearch(this.value)"
+                class="flex-1 min-w-[140px] px-3 py-1.5 rounded-full bg-black/35 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-lime-400"
+              />
+              ${!quizSprintMode && lessons.length > 0 ? `
+                <select onchange="window.__farm.setQuizLesson(this.value)" class="px-3 py-1.5 rounded-full bg-slate-900 border border-white/15 text-xs font-bold text-slate-100 cursor-pointer focus:outline-none focus:border-lime-400">
+                  <option value="all" ${quizLessonFilter === 'all' ? 'selected' : ''}>Tất cả phần/bài</option>
+                  ${lessons.map((l) => `<option value="${l.id}" ${quizLessonFilter === l.id ? 'selected' : ''}>${esc(l.name)}: ${esc(l.title)}</option>`).join('')}
+                </select>
+              ` : ''}
+              <button onclick="window.__farm.toggleShuffleQuiz()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${quizShuffledOrder && !quizSprintMode ? 'bg-lime-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">🔀 Trộn</button>
+              <button onclick="window.__farm.toggleNavGrid()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${quizShowNavGrid ? 'bg-sky-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">📋 Sơ đồ</button>
+              <button onclick="window.__farm.resetQuiz('${subj}', false)" class="px-3 py-1.5 rounded-full font-bold cursor-pointer bg-white/10 hover:bg-white/20 text-white">🔄 Làm lại</button>
+              <button id="btn-retry-wrong" onclick="window.__farm.resetQuiz('${subj}', true)" class="${wrongCount > 0 ? '' : 'hidden '}px-3 py-1.5 rounded-full font-bold cursor-pointer bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40">🎯 Ôn sai (${wrongCount})</button>
             </div>
+
+            <!-- Row 3: Status / Type Filter Pills -->
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="window.__farm.setQuizFilter('all')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'all' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Tất cả (${workingList.length})</button>
+                <button id="pill-filter-unanswered" onclick="window.__farm.setQuizFilter('unanswered')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'unanswered' ? 'bg-lime-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Chưa làm (${workingList.length - doneCount})</button>
+                <button id="pill-filter-wrong" onclick="window.__farm.setQuizFilter('wrong')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'wrong' ? 'bg-rose-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Làm sai (${wrongCount})</button>
+                ${tfCount > 0 ? `<button onclick="window.__farm.setQuizFilter('tf')" class="px-2.5 py-1 rounded-full font-bold cursor-pointer ${quizTypeFilter === 'tf' ? 'bg-sky-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Đúng/Sai (${tfCount})</button>` : ''}
+              </div>
+              <span class="text-emerald-300 font-bold">Thưởng: +${quizSprintMode ? 160 : 80} 💰 &amp; +1 ✨ / câu đúng</span>
+            </div>
+
+            ${renderQuizNavGridHtml(workingList, subj)}
           </div>
 
           <div id="quiz-scroll-list" class="flex-1 overflow-y-auto pr-1 space-y-3" style="-webkit-overflow-scrolling: touch;">
-            ${visibleList.map((q) => renderQuizCardHtml(q, allList.indexOf(q), subj)).join('')}
+            ${visibleList.length > 0
+              ? visibleList.map((q) => renderQuizCardHtml(q, workingList.indexOf(q), subj)).join('')
+              : '<div class="py-12 text-center text-slate-400 text-sm font-semibold">Không có câu hỏi nào khớp bộ lọc này! Bấm "Tất cả" để xem lại nhé.</div>'
+            }
           </div>
         `, true);
       }
 
       function resetQuiz(subj, onlyWrong) {
-        const doneMap = quizSessionAnswers[subj] || {};
+        const doneMap = state.quizProgress[subj] || {};
         if (onlyWrong) {
           let cleared = 0;
           Object.keys(doneMap).forEach((qid) => {
@@ -1195,44 +1554,79 @@
               cleared++;
             }
           });
+          quizTypeFilter = 'unanswered';
           showToast(cleared > 0 ? `Đã mở lại ${cleared} câu sai để làm lại! 🎯` : 'Không có câu sai nào!');
         } else {
-          quizSessionAnswers[subj] = {};
+          state.quizProgress[subj] = {};
           getSubjQuestions(subj).forEach((q) => { delete quizTfDraft[q.id]; });
+          quizTypeFilter = 'all';
+          quizSprintBonusPaid = false;
           showToast('Đã làm mới toàn bộ câu hỏi! 🔄');
         }
-        openQuizModal(subj);
+        saveState();
+        openQuizModal(subj, false);
+      }
+
+      function checkSprintComplete(subj) {
+        if (!quizSprintMode || quizSprintBonusPaid || !quizShuffledOrder) return;
+        const doneMap = state.quizProgress[subj] || {};
+        const allDone = quizShuffledOrder.every((id) => doneMap[id]);
+        if (allDone) {
+          quizSprintBonusPaid = true;
+          const okCount = quizShuffledOrder.filter((id) => doneMap[id] && doneMap[id].ok).length;
+          const bonus = okCount >= 8 ? 300 : 150;
+          state.coins += bonus;
+          state.totalEarned += bonus;
+          state.fertilizer += 2;
+          if (typeof confetti === 'function') confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 } });
+          showToast(`🏆 Xong Thi Nhanh (${okCount}/10 đúng)! Bonus +${bonus} 💰 & +2 ✨!`);
+          saveState();
+          scheduleAutoSyncLB();
+          renderHud();
+        }
       }
 
       function updateQuizHeaderProgress(subj) {
-        const list = getSubjQuestions(subj);
-        const doneMap = quizSessionAnswers[subj] || {};
-        const doneCount = Object.keys(doneMap).length;
-        const wrongCount = Object.values(doneMap).filter((r) => !r.ok).length;
+        const workingList = getWorkingQuizList(subj);
+        const doneMap = state.quizProgress[subj] || {};
+        const doneCount = workingList.filter((q) => doneMap[q.id]).length;
+        const wrongCount = workingList.filter((q) => doneMap[q.id] && !doneMap[q.id].ok).length;
+        const st = getSubjStats(subj);
         const p = document.getElementById('quiz-progress-pill');
-        if (p) p.textContent = `Đã làm: ${doneCount}/${list.length} câu`;
+        if (p) p.textContent = `${doneCount}/${workingList.length} câu`;
+        const sc = document.getElementById('quiz-score-pill');
+        if (sc) sc.textContent = `${st.score10}/10 điểm`;
+        const bar = document.getElementById('quiz-progress-bar');
+        if (bar) bar.style.width = `${workingList.length ? Math.round((doneCount / workingList.length) * 100) : 0}%`;
         const c = document.getElementById('quiz-modal-coins');
         if (c) c.textContent = state.coins.toLocaleString('vi-VN');
         const rw = document.getElementById('btn-retry-wrong');
         if (rw) {
-          rw.textContent = `🎯 Làm lại câu sai (${wrongCount})`;
+          rw.textContent = `🎯 Ôn sai (${wrongCount})`;
           rw.classList.toggle('hidden', wrongCount === 0);
         }
+        const fu = document.getElementById('pill-filter-unanswered');
+        if (fu) fu.textContent = `Chưa làm (${workingList.length - doneCount})`;
+        const fw = document.getElementById('pill-filter-wrong');
+        if (fw) fw.textContent = `Làm sai (${wrongCount})`;
+        const nav = document.getElementById('quiz-nav-grid');
+        if (nav) nav.outerHTML = renderQuizNavGridHtml(workingList, subj);
       }
 
-      function answerMcq(subj, qid, choiceKey, idx) {
+      function answerMcq(subj, qid, choiceKey, displayIdx) {
         const list = getSubjQuestions(subj);
         const q = list.find((x) => x.id === qid);
-        if (!q || quizSessionAnswers[subj][qid]) return;
+        if (!q || state.quizProgress[subj][qid]) return;
         const ok = choiceKey === q.answer;
-        quizSessionAnswers[subj][qid] = { choice: choiceKey, ok };
+        state.quizProgress[subj][qid] = { choice: choiceKey, ok };
+        const reward = quizSprintMode ? 160 : 80;
         if (ok) {
-          state.coins += 80;
-          state.totalEarned += 80;
+          state.coins += reward;
+          state.totalEarned += reward;
           state.fertilizer += 1;
           state.quizSolved += 1;
           playTone(880, 0.11, 'triangle');
-          showToast('🎉 Đúng rồi! +80 🪙 & +1 Phân bón ✨');
+          showToast(`🎉 Đúng rồi! +${reward} 💰 & +1 Phân bón ✨`);
           scheduleAutoSyncLB();
         } else {
           playTone(210, 0.1, 'sawtooth', 0.05);
@@ -1240,9 +1634,10 @@
         }
         saveState();
         renderHud();
+        checkSprintComplete(subj);
         updateQuizHeaderProgress(subj);
         const card = document.getElementById(`qcard-${qid}`);
-        if (card) card.outerHTML = renderQuizCardHtml(q, idx, subj);
+        if (card) card.outerHTML = renderQuizCardHtml(q, displayIdx, subj);
       }
 
       function pickTf(qid, stmtKey, val) {
@@ -1251,7 +1646,7 @@
         document.querySelectorAll(`button[data-tf-q="${qid}"][data-tf-k="${stmtKey}"]`).forEach((btn) => {
           const bv = btn.getAttribute('data-tf-v') === 'true';
           const active = bv === val;
-          btn.className = `px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+          btn.className = `px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
             active
               ? (bv ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-rose-500 text-white border-rose-300')
               : 'bg-white/10 text-slate-200 border-white/15'
@@ -1259,10 +1654,10 @@
         });
       }
 
-      function submitTf(subj, qid, idx) {
+      function submitTf(subj, qid, displayIdx) {
         const list = getSubjQuestions(subj);
         const q = list.find((x) => x.id === qid);
-        if (!q || quizSessionAnswers[subj][qid]) return;
+        if (!q || state.quizProgress[subj][qid]) return;
         const draft = quizTfDraft[qid] || {};
         const stmts = q.statements || [];
         if (stmts.some((s) => typeof draft[s.key] !== 'boolean')) {
@@ -1270,15 +1665,16 @@
         }
         const correctCnt = stmts.filter((s) => draft[s.key] === s.answer).length;
         const ok = correctCnt === stmts.length;
-        quizSessionAnswers[subj][qid] = { choices: Object.assign({}, draft), ok, correctCnt };
-        const reward = correctCnt * 25;
+        state.quizProgress[subj][qid] = { choices: Object.assign({}, draft), ok, correctCnt };
+        const perStmt = quizSprintMode ? 45 : 25;
+        const reward = correctCnt * perStmt;
         if (reward > 0) {
           state.coins += reward;
           state.totalEarned += reward;
           if (correctCnt >= 3) state.fertilizer += 1;
           state.quizSolved += 1;
           playTone(880, 0.12, 'triangle');
-          showToast(`🎉 Đúng ${correctCnt}/4 ý! +${reward} 🪙${correctCnt >= 3 ? ' & +1 ✨' : ''}`);
+          showToast(`🎉 Đúng ${correctCnt}/4 ý! +${reward} 💰${correctCnt >= 3 ? ' & +1 ✨' : ''}`);
           scheduleAutoSyncLB();
         } else {
           playTone(210, 0.1, 'sawtooth', 0.05);
@@ -1286,9 +1682,32 @@
         }
         saveState();
         renderHud();
+        checkSprintComplete(subj);
         updateQuizHeaderProgress(subj);
         const card = document.getElementById(`qcard-${qid}`);
-        if (card) card.outerHTML = renderQuizCardHtml(q, idx, subj);
+        if (card) card.outerHTML = renderQuizCardHtml(q, displayIdx, subj);
+      }
+
+      function startSprint(subj) {
+        const all = getSubjQuestions(subj);
+        const doneMap = state.quizProgress[subj] || {};
+        // Prioritize unanswered / wrong questions for the 10-question sprint!
+        const pool = [...all].sort((a, b) => {
+          const sa = !doneMap[a.id] ? 0 : (!doneMap[a.id].ok ? 1 : 2);
+          const sb = !doneMap[b.id] ? 0 : (!doneMap[b.id].ok ? 1 : 2);
+          return sa !== sb ? sa - sb : (Math.random() - 0.5);
+        });
+        const picked = pool.slice(0, 10);
+        // Clear their previous record so the player can play fresh 10 questions
+        picked.forEach((q) => { delete doneMap[q.id]; delete quizTfDraft[q.id]; });
+        quizSprintMode = true;
+        quizSprintBonusPaid = false;
+        quizShuffledOrder = picked.map((q) => q.id);
+        quizLessonFilter = 'all';
+        quizTypeFilter = 'all';
+        quizSearchQuery = '';
+        saveState();
+        openQuizModal(subj, false);
       }
 
       // Online Leaderboard Modal (exact textdb.dev protocol matching TinHoc/app.js)
@@ -1318,7 +1737,7 @@
             <div>
               <h2 class="text-lg font-black text-amber-300">🏆 Đại Gia Chanh</h2>
               <p class="text-xs text-slate-400">
-                ${myName ? `<strong class="text-white">${esc(myName)}</strong> • ` : ''}Tổng xu: <strong class="text-amber-300 font-mono">${state.totalEarned.toLocaleString('vi-VN')} 🪙</strong> • ${state.harvested} 🍋 • ${state.quizSolved} câu Sử/Tin
+                ${myName ? `<strong class="text-white">${esc(myName)}</strong> • ` : ''}Tổng xu: <strong class="text-amber-300 font-mono">${state.totalEarned.toLocaleString('vi-VN')} 💰</strong> • ${state.harvested} 🍋 • ${state.quizSolved} câu Sử/Tin
               </p>
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
@@ -1350,7 +1769,7 @@
             <div class="flex items-center gap-2.5 font-mono font-bold shrink-0">
               ${e.quizSolved ? `<span class="text-emerald-300">${Number(e.quizSolved)}📚</span>` : ''}
               <span class="text-lime-300">${Number(e.harvested || 0)}🍋</span>
-              <span class="text-amber-300">${Number(e.totalEarned || 0).toLocaleString('vi-VN')}🪙</span>
+              <span class="text-amber-300">${Number(e.totalEarned || 0).toLocaleString('vi-VN')}💰</span>
             </div>
           </div>
         `).join('');
@@ -1538,6 +1957,121 @@
       bgCanvas.height = WORLD_H;
       const bg = bgCanvas.getContext('2d');
 
+      // Pre-rendered ULTRA-REALISTIC 3D Lemon Sprites (true elongated 2-tip citrus silhouette + pores + veined leaves!)
+      const lemonSprites = {};
+      function buildLemonSprites() {
+        for (const seed of SEEDS) {
+          const cv = document.createElement('canvas');
+          cv.width = 76;
+          cv.height = 56;
+          const c = cv.getContext('2d');
+          c.translate(38, 31);
+
+          // Woody short stem
+          c.strokeStyle = '#5c3818';
+          c.lineWidth = 3;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(15, -8);
+          c.quadraticCurveTo(21, -18, 25, -21);
+          c.stroke();
+
+          // Two realistic veined green citrus leaves
+          function drawLeaf(lx, ly, rx, ry, ang) {
+            c.save();
+            c.translate(lx, ly);
+            c.rotate(ang);
+            const lg = c.createLinearGradient(-rx, 0, rx, 0);
+            lg.addColorStop(0, '#166534');
+            lg.addColorStop(0.55, '#22c55e');
+            lg.addColorStop(1, '#86efac');
+            c.fillStyle = lg;
+            c.beginPath();
+            c.moveTo(-rx, 0);
+            c.quadraticCurveTo(0, -ry * 1.4, rx, 0);
+            c.quadraticCurveTo(0, ry * 1.4, -rx, 0);
+            c.closePath();
+            c.fill();
+            c.strokeStyle = '#14532d';
+            c.lineWidth = 1;
+            c.stroke();
+            // Leaf midrib vein
+            c.strokeStyle = 'rgba(220, 252, 231, 0.7)';
+            c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(-rx * 0.75, 0);
+            c.lineTo(rx * 0.75, 0);
+            c.stroke();
+            c.restore();
+          }
+          drawLeaf(9, -18, 12, 5.2, -0.42);
+          drawLeaf(24, -14, 9, 4, 0.35);
+
+          // True elongated REAL LEMON silhouette with 2 iconic citrus nipple tips (núm chanh!)
+          c.beginPath();
+          c.moveTo(-29, 1); // left lemon tip (núm trái)
+          c.bezierCurveTo(-24, -1, -22, -13, -10, -15.5);
+          c.bezierCurveTo(2, -17.5, 16, -15, 22, -4);
+          c.bezierCurveTo(25, -1, 28, -1, 30, 1); // right lemon tip (núm phải)
+          c.bezierCurveTo(27, 4, 24, 5, 21, 9);
+          c.bezierCurveTo(14, 17, -6, 17.5, -17, 13);
+          c.bezierCurveTo(-23, 10, -25, 3, -29, 1);
+          c.closePath();
+
+          // Rich 3D citrus radial gradient
+          const grad = c.createRadialGradient(-6, -7, 2, 0, 2, 30);
+          grad.addColorStop(0, seed.light || '#fef9c3');
+          grad.addColorStop(0.35, seed.color);
+          grad.addColorStop(0.82, seed.dark || '#ca8a04');
+          grad.addColorStop(1, 'rgba(30, 41, 10, 0.92)');
+          c.fillStyle = grad;
+          c.fill();
+
+          // Subtle crisp contour
+          c.strokeStyle = 'rgba(36, 48, 12, 0.55)';
+          c.lineWidth = 1.4;
+          c.stroke();
+
+          // Green calyx star at stem tip (đài quả chanh thật!)
+          c.fillStyle = '#15803d';
+          c.beginPath();
+          c.ellipse(23, -3, 3.5, 2.2, 0.4, 0, Math.PI * 2);
+          c.fill();
+
+          // Realistic citrus skin oil pores (lỗ tinh dầu vỏ chanh)
+          c.fillStyle = 'rgba(0, 0, 0, 0.14)';
+          const pores = [[-14, 3], [-8, 7], [-2, 4], [5, 8], [12, 4], [16, -1], [-10, -3], [2, -2], [9, 1], [-18, 0], [1, 11]];
+          for (const [px, py] of pores) {
+            c.beginPath(); c.arc(px, py, 0.9, 0, Math.PI * 2); c.fill();
+          }
+
+          // Glossy curved specular highlight + dew drop
+          c.fillStyle = 'rgba(255, 255, 255, 0.65)';
+          c.beginPath();
+          c.ellipse(-6, -8.5, 10, 3.2, -0.18, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          c.beginPath();
+          c.arc(-15, -5.5, 1.8, 0, Math.PI * 2);
+          c.fill();
+
+          lemonSprites[seed.id] = cv;
+        }
+      }
+      buildLemonSprites();
+
+      function drawRealLemon(c, x, y, scale, seedId, angle) {
+        const sp = lemonSprites[seedId] || lemonSprites.ta;
+        if (!sp) return;
+        c.save();
+        c.translate(x, y);
+        c.rotate(angle);
+        const w = sp.width * scale;
+        const h = sp.height * scale;
+        c.drawImage(sp, -w / 2, -h / 2, w, h);
+        c.restore();
+      }
+
       function buildRealisticWorldBg() {
         // 1. Warm sunlit meadow base gradient
         const grassGrad = bg.createLinearGradient(0, 0, WORLD_W, WORLD_H);
@@ -1620,54 +2154,6 @@
           bg.fillRect(WORLD_W - 36, fy - 5, 22, 10);
         }
 
-        // Helper to draw a realistic pointed lemon with 3D shading & little leaf!
-        function drawRealLemon(c, x, y, size, mainColor, darkColor, angle) {
-          c.save();
-          c.translate(x, y);
-          c.rotate(angle);
-          // Pointed lemon silhouette (2 iconic citrus tips!)
-          c.beginPath();
-          c.moveTo(-size * 1.15, 0);
-          c.bezierCurveTo(-size * 0.75, -size * 0.85, size * 0.75, -size * 0.85, size * 1.15, 0);
-          c.bezierCurveTo(size * 0.75, size * 0.85, -size * 0.75, size * 0.85, -size * 1.15, 0);
-          c.closePath();
-
-          const grad = c.createRadialGradient(-size * 0.3, -size * 0.35, size * 0.1, 0, 0, size * 1.15);
-          grad.addColorStop(0, '#fefce8');
-          grad.addColorStop(0.28, mainColor);
-          grad.addColorStop(1, darkColor);
-          c.fillStyle = grad;
-          c.fill();
-          c.strokeStyle = 'rgba(20, 40, 10, 0.45)';
-          c.lineWidth = 1.2;
-          c.stroke();
-
-          // Glossy highlight dot
-          c.fillStyle = 'rgba(255, 255, 255, 0.65)';
-          c.beginPath();
-          c.ellipse(-size * 0.28, -size * 0.3, size * 0.28, size * 0.13, -0.3, 0, Math.PI * 2);
-          c.fill();
-
-          // Subtle citrus peel dimples
-          c.fillStyle = 'rgba(0, 0, 0, 0.12)';
-          c.fillRect(size * 0.15, size * 0.15, 1.3, 1.3);
-          c.fillRect(-size * 0.1, size * 0.28, 1.3, 1.3);
-          c.fillRect(size * 0.38, -size * 0.05, 1.3, 1.3);
-
-          // Tiny stem & fresh green leaf on top
-          c.strokeStyle = '#365314';
-          c.lineWidth = 1.4;
-          c.beginPath();
-          c.moveTo(size * 0.95, -size * 0.15);
-          c.lineTo(size * 1.22, -size * 0.45);
-          c.stroke();
-          c.fillStyle = '#22c55e';
-          c.beginPath();
-          c.ellipse(size * 0.72, -size * 0.62, size * 0.45, size * 0.22, -0.6, 0, Math.PI * 2);
-          c.fill();
-          c.restore();
-        }
-
         // 6. Lush decorative lemon trees around farm corners
         const trees = [
           [82, 92], [1118, 92], [82, 420], [1118, 420], [82, 740], [1118, 740], [420, 748], [780, 748], [985, 725]
@@ -1684,10 +2170,10 @@
           bg.beginPath(); bg.arc(tx + 12, ty - 10, 20, 0, Math.PI * 2); bg.fill();
           bg.fillStyle = '#65b741';
           bg.beginPath(); bg.arc(tx - 4, ty - 18, 16, 0, Math.PI * 2); bg.fill();
-          // Realistic golden lemons hanging in background trees
-          drawRealLemon(bg, tx - 14, ty - 4, 6.5, '#facc15', '#ca8a04', 0.3);
-          drawRealLemon(bg, tx + 11, ty - 14, 6.5, '#facc15', '#ca8a04', -0.25);
-          drawRealLemon(bg, tx + 4, ty + 5, 6.5, '#a3e635', '#4d7c0f', 0.45);
+          // Real golden lemon sprites hanging in orchard trees
+          drawRealLemon(bg, tx - 14, ty - 4, 0.34, 'ta', 0.25);
+          drawRealLemon(bg, tx + 11, ty - 13, 0.34, 'ta', -0.2);
+          drawRealLemon(bg, tx + 4, ty + 5, 0.34, 'ta', 0.4);
         }
 
         // 7. Decor wild flowers
@@ -1801,53 +2287,15 @@
             ctx.beginPath(); ctx.arc(cx + fx, cy + fy + bob * 0.6, 1.8, 0, Math.PI * 2); ctx.fill();
           }
         } else {
-          // Realistic 3D pointed lemons with stem, leaf & citrus sheen!
-          const darkMap = {
-            '#a3e635': '#4d7c0f',
-            '#34d399': '#047857',
-            '#fb7185': '#be123c',
-            '#fbbf24': '#b45309',
-            '#38bdf8': '#0369a1'
-          };
-          const darkC = darkMap[seed.color] || '#4d7c0f';
+          // Ultra-realistic pre-rendered 3D Lemon Sprites hanging on tree!
           const lemonLayout = [
-            [-13, -3, 0.35],
-            [12, -7, -0.3],
-            [1, 5, 0.2],
-            [-3, -17, -0.15]
+            [-15, -3, 0.28],
+            [14, -7, -0.25],
+            [1, 5, 0.16],
+            [-3, -18, -0.12]
           ];
           for (const [fx, fy, ang] of lemonLayout) {
-            const x = cx + fx;
-            const y = cy + fy + bob;
-            const sz = 8.2;
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(ang);
-            ctx.beginPath();
-            ctx.moveTo(-sz * 1.15, 0);
-            ctx.bezierCurveTo(-sz * 0.72, -sz * 0.86, sz * 0.72, -sz * 0.86, sz * 1.15, 0);
-            ctx.bezierCurveTo(sz * 0.72, sz * 0.86, -sz * 0.72, sz * 0.86, -sz * 1.15, 0);
-            ctx.closePath();
-            const g = ctx.createRadialGradient(-sz * 0.3, -sz * 0.35, 1, 0, 0, sz * 1.15);
-            g.addColorStop(0, '#fefce8');
-            g.addColorStop(0.28, seed.color);
-            g.addColorStop(1, darkC);
-            ctx.fillStyle = g;
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(15, 35, 10, 0.5)';
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-            // Shine
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-            ctx.beginPath();
-            ctx.ellipse(-sz * 0.28, -sz * 0.3, sz * 0.28, sz * 0.13, -0.3, 0, Math.PI * 2);
-            ctx.fill();
-            // Little green citrus leaf on stem
-            ctx.fillStyle = '#22c55e';
-            ctx.beginPath();
-            ctx.ellipse(sz * 0.65, -sz * 0.58, sz * 0.45, sz * 0.22, -0.55, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            drawRealLemon(ctx, cx + fx, cy + fy + bob, 0.42, seed.id, ang);
           }
         }
       }
@@ -2351,8 +2799,62 @@
         pickTf,
         submitTf,
         resetQuiz,
-        setQuizSubj: (subj) => { state.quizSubject = subj; quizTypeFilter = 'all'; saveState(); openQuizModal(subj); },
-        setQuizFilter: (f) => { quizTypeFilter = f; openQuizModal(state.quizSubject); },
+        openQuizPicker: openQuizPickerModal,
+        openLesson: (subj, lessonId) => {
+          state.quizSubject = subj;
+          quizSprintMode = false;
+          quizShuffledOrder = null;
+          quizLessonFilter = lessonId;
+          quizTypeFilter = 'all';
+          quizSearchQuery = '';
+          saveState();
+          openQuizModal(subj, false);
+        },
+        startSprint,
+        setQuizSubj: (subj) => {
+          state.quizSubject = subj;
+          quizSprintMode = false;
+          quizShuffledOrder = null;
+          quizLessonFilter = 'all';
+          quizTypeFilter = 'all';
+          quizSearchQuery = '';
+          saveState();
+          openQuizModal(subj, false);
+        },
+        setQuizFilter: (f) => { quizTypeFilter = f; openQuizModal(state.quizSubject, true); },
+        setQuizLesson: (l) => { quizLessonFilter = l; openQuizModal(state.quizSubject, true); },
+        setQuizSearch: (val) => {
+          quizSearchQuery = val;
+          openQuizModal(state.quizSubject, true);
+          const inp = document.getElementById('quiz-search-input');
+          if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+        },
+        toggleShuffleQuiz: () => {
+          const subj = state.quizSubject;
+          if (!subj) return;
+          quizSprintMode = false;
+          if (quizShuffledOrder) {
+            quizShuffledOrder = null;
+            showToast('Đã trở về thứ tự đề cương gốc');
+          } else {
+            const arr = getSubjQuestions(subj).map((q) => q.id);
+            for (let i = arr.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            quizShuffledOrder = arr;
+            showToast('Đã trộn ngẫu nhiên thứ tự câu hỏi! 🔀');
+          }
+          openQuizModal(subj, true);
+        },
+        toggleNavGrid: () => {
+          quizShowNavGrid = !quizShowNavGrid;
+          openQuizModal(state.quizSubject, true);
+        },
+        jumpToQ: (qid) => {
+          const el = document.getElementById(`qcard-${qid}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        },
         syncLB,
         changeName,
         claimQuest,
@@ -2365,6 +2867,21 @@
       document.getElementById('btn-open-quiz').addEventListener('click', openQuizPickerModal);
       document.getElementById('btn-open-quest').addEventListener('click', openQuestModal);
       document.getElementById('btn-open-lb').addEventListener('click', openLbModal);
+      document.getElementById('btn-bgm').addEventListener('click', () => {
+        bgmUnlocked = true;
+        state.bgm = !state.bgm;
+        if (state.bgm) {
+          startBgmLoop();
+          chantToiToi();
+          sayMeme('🎵 Toi Toi Tòi Tòi Toi Tòi Toi Toi! 🎵', 3.2);
+          showToast('🎵 Đã bật nhạc: Toi Toi Tòi Tòi Toi Tòi Toi Toi!');
+        } else {
+          stopBgmLoop();
+          showToast('🔇 Đã tắt nhạc nền');
+        }
+        saveState();
+        renderHud();
+      });
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.sound = !state.sound;
         saveState();
