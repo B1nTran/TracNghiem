@@ -26,11 +26,11 @@
       document.documentElement.classList.toggle('dark', saved === 'dark');
     })();
   </script>
-  <!-- Load real Lịch Sử 12 & Tin Học 12 question banks -->
+  <!-- Load ALL real Lịch Sử 12 (60 câu) & Tin Học 12 HK1 (70 câu: 63 TN + 7 Đ/S, không gồm đề 15p) -->
   <script src="../LichSu/data.js"></script>
-  <script>window.CHANH_LS_DATA = (window.QUIZ_DATA || []).filter(function (q) { return q && q.type === 'mcq'; });</script>
+  <script>window.CHANH_LS_DATA = (window.QUIZ_DATA || []).slice();</script>
   <script src="../TinHoc/data.js"></script>
-  <script>window.CHANH_TH_DATA = (window.QUIZ_DATA || []).filter(function (q) { return q && q.type === 'mcq'; });</script>
+  <script>window.CHANH_TH_DATA = (window.QUIZ_DATA || []).slice();</script>
   <style>
     html, body {
       margin: 0;
@@ -849,8 +849,11 @@
         openShopModal();
       }
 
-      // Real Lịch Sử 12 & Tin Học 12 Quiz Station (pick 1 of 2 subjects)
+      // Real Lịch Sử 12 (60 câu) & Tin Học 12 HK1 (70 câu: 63 TN + 7 Đ/S) Quiz Station
       let activeQuizObj = null;
+      let activeTfChoices = {};
+      const seenQuizIds = { lichsu: new Set(), tinhoc: new Set() };
+
       function pickQuizQuestion(subj) {
         const ls = (window.CHANH_LS_DATA || []).map((q) => Object.assign({ _subj: 'Lịch Sử 12' }, q));
         const th = (window.CHANH_TH_DATA || []).map((q) => Object.assign({ _subj: 'Tin Học 12' }, q));
@@ -858,13 +861,22 @@
         if (!pool.length) {
           return {
             _subj: subj === 'lichsu' ? 'Lịch Sử 12' : 'Tin Học 12',
+            type: 'mcq',
             question: 'Thuộc tính CSS nào dùng để căn lề văn bản?',
             options: { A: 'line-height', B: 'text-align', C: 'font-style', D: 'text-indent' },
             answer: 'B',
             explanation: 'text-align dùng để căn lề văn bản trong CSS.'
           };
         }
-        return pool[Math.floor(Math.random() * pool.length)];
+        const seen = seenQuizIds[subj] || new Set();
+        let unseen = pool.filter((q) => !seen.has(q.id));
+        if (!unseen.length) {
+          seen.clear();
+          unseen = pool;
+        }
+        const picked = unseen[Math.floor(Math.random() * unseen.length)];
+        if (picked && picked.id) seen.add(picked.id);
+        return picked;
       }
 
       function esc(s) {
@@ -893,16 +905,16 @@
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200">${lsCount} câu</span>
               </div>
               <div class="text-base font-black text-amber-200">Lịch Sử 12</div>
-              <div class="text-xs text-slate-300 leading-relaxed">Kháng chiến chống Pháp, chống Mỹ &amp; Bảo vệ Tổ quốc</div>
+              <div class="text-xs text-slate-300 leading-relaxed">Toàn bộ 60 câu: Chống Pháp, chống Mỹ &amp; Bảo vệ Tổ quốc</div>
             </button>
 
             <button type="button" onclick="window.__farm.setQuizSubj('tinhoc')" class="p-4 rounded-2xl bg-indigo-500/12 hover:bg-indigo-500/22 border border-indigo-400/40 text-left transition-all cursor-pointer space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-2xl">💻</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-200">${thCount} câu</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-200">${thCount} câu HK1</span>
               </div>
               <div class="text-base font-black text-indigo-200">Tin Học 12</div>
-              <div class="text-xs text-slate-300 leading-relaxed">HTML, Bảng, Biểu mẫu &amp; CSS cơ bản (Bài 9 → 14)</div>
+              <div class="text-xs text-slate-300 leading-relaxed">Toàn bộ 70 câu HK1 (63 TN + 7 Đúng/Sai, Bài 9 → 14)</div>
             </button>
           </div>
         `);
@@ -915,19 +927,52 @@
         }
         state.quizSubject = subj;
         activeQuizObj = pickQuizQuestion(subj);
+        activeTfChoices = {};
         const q = activeQuizObj;
         const streakBonus = Math.min(80, state.quizStreak * 15);
         const rewardCoins = 80 + streakBonus;
         const isSu = subj === 'lichsu';
+        const totalInSubj = (isSu ? window.CHANH_LS_DATA : window.CHANH_TH_DATA).length || 0;
+        const doneInSubj = seenQuizIds[subj] ? seenQuizIds[subj].size : 1;
+
+        const bodyHtml = q.type === 'tf'
+          ? `
+            <div id="quiz-tf-list" class="space-y-2">
+              ${(q.statements || []).map((s) => `
+                <div class="p-3 rounded-2xl bg-white/[0.05] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="text-xs sm:text-sm text-slate-100 leading-relaxed">
+                    <span class="font-bold text-indigo-300 mr-1">${s.key})</span>${esc(s.text)}
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-tf-k="${s.key}" data-tf-v="true" onclick="window.__farm.pickTf('${s.key}', true)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-emerald-500/30 border border-white/15 cursor-pointer">Đúng</button>
+                    <button type="button" data-tf-k="${s.key}" data-tf-v="false" onclick="window.__farm.pickTf('${s.key}', false)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-rose-500/30 border border-white/15 cursor-pointer">Sai</button>
+                  </div>
+                </div>
+              `).join('')}
+              <button id="btn-submit-tf" type="button" onclick="window.__farm.submitTf()" class="w-full py-2.5 rounded-full text-xs sm:text-sm font-black bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer mt-1">
+                Kiểm tra Đúng / Sai ✓
+              </button>
+            </div>
+          `
+          : `
+            <div id="quiz-opts" class="space-y-2">
+              ${Object.entries(q.options || {}).map(([k, v]) => `
+                <button type="button" onclick="window.__farm.answerQuiz('${k}')" class="w-full text-left p-3 rounded-2xl bg-white/[0.05] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/50 text-xs sm:text-sm font-medium transition-all cursor-pointer">
+                  <span class="font-mono font-bold text-emerald-300 mr-1.5">${k}.</span>${esc(v)}
+                </button>
+              `).join('')}
+            </div>
+          `;
+
         showModal(`
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isSu ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/35'}">${isSu ? '🏛️ Lịch Sử 12' : '💻 Tin Học 12'}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isSu ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/35'}">${isSu ? '🏛️ Lịch Sử 12' : '💻 Tin Học 12'} (${doneInSubj}/${totalInSubj})</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">+${rewardCoins} 🪙 &amp; +1 ✨</span>
                 ${state.quizStreak > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">🔥 Chuỗi ${state.quizStreak}</span>` : ''}
               </div>
-              <h2 class="text-base font-black text-white mt-1.5">Ôn ${isSu ? 'Lịch Sử 12' : 'Tin Học 12'} kiếm Xu</h2>
+              <h2 class="text-base font-black text-white mt-1.5">Ôn ${isSu ? 'Lịch Sử 12' : 'Tin Học 12'} ${q.type === 'tf' ? '(Đúng / Sai)' : ''}</h2>
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0">✕</button>
           </div>
@@ -943,16 +988,68 @@
             ${esc(q.question)}
           </div>
 
-          <div id="quiz-opts" class="space-y-2">
-            ${Object.entries(q.options || {}).map(([k, v]) => `
-              <button type="button" onclick="window.__farm.answerQuiz('${k}')" class="w-full text-left p-3 rounded-2xl bg-white/[0.05] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/50 text-xs sm:text-sm font-medium transition-all cursor-pointer">
-                <span class="font-mono font-bold text-emerald-300 mr-1.5">${k}.</span>${esc(v)}
-              </button>
-            `).join('')}
-          </div>
+          ${bodyHtml}
 
           <div id="quiz-res" class="hidden space-y-3"></div>
         `);
+      }
+
+      function pickTf(stmtKey, val) {
+        activeTfChoices[stmtKey] = val;
+        document.querySelectorAll(`button[data-tf-k="${stmtKey}"]`).forEach((btn) => {
+          const bv = btn.getAttribute('data-tf-v') === 'true';
+          const active = bv === val;
+          btn.className = `px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+            active
+              ? (bv ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-rose-500 text-white border-rose-300')
+              : 'bg-white/10 text-slate-300 border-white/15'
+          }`;
+        });
+      }
+
+      function submitTf() {
+        if (!activeQuizObj || activeQuizObj.type !== 'tf') return;
+        const q = activeQuizObj;
+        const stmts = q.statements || [];
+        if (stmts.some((s) => typeof activeTfChoices[s.key] !== 'boolean')) {
+          return showToast('Chọn Đúng hoặc Sai cho cả 4 ý trước nhé!');
+        }
+        const correctCnt = stmts.filter((s) => activeTfChoices[s.key] === s.answer).length;
+        const allOk = correctCnt === stmts.length;
+        const box = document.getElementById('quiz-tf-list');
+        if (box) box.querySelectorAll('button').forEach((b) => (b.disabled = true));
+        const resEl = document.getElementById('quiz-res');
+        const keySummary = stmts.map((s) => `${s.key}) ${s.answer ? 'Đúng' : 'Sai'}`).join(' • ');
+        let msg = '';
+        if (correctCnt >= 3) {
+          const streakBonus = Math.min(80, state.quizStreak * 15);
+          const reward = allOk ? (100 + streakBonus) : 50;
+          state.coins += reward;
+          state.totalEarned += reward;
+          state.fertilizer += 1;
+          state.quizSolved += 1;
+          state.quizStreak += 1;
+          playTone(880, 0.14, 'triangle');
+          msg = `<div class="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold">🎉 Đúng ${correctCnt}/4 ý! Nhận +${reward} 🪙 &amp; +1 Phân bón ✨ (${keySummary})</div>`;
+        } else {
+          state.quizStreak = 0;
+          playTone(210, 0.12, 'sawtooth', 0.05);
+          msg = `<div class="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-bold">❌ Đúng ${correctCnt}/4 ý. Đáp án: ${keySummary}</div>`;
+        }
+        saveState();
+        renderHud();
+        if (resEl) {
+          resEl.classList.remove('hidden');
+          resEl.innerHTML = `
+            ${msg}
+            ${q.explanation ? `<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs text-amber-100 leading-relaxed">💡 ${esc(q.explanation)}</div>` : ''}
+            <div class="flex items-center justify-end gap-2">
+              <button onclick="window.__farm.closeModal()" class="px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 cursor-pointer">Quay lại vườn</button>
+              <button onclick="window.__farm.nextQuiz()" class="px-4 py-2 rounded-full text-xs font-black bg-lime-400 hover:bg-lime-300 text-slate-950 cursor-pointer">Câu tiếp theo →</button>
+            </div>
+          `;
+        }
+        activeQuizObj = null;
       }
 
       function answerQuiz(key) {
@@ -1627,6 +1724,8 @@
         buy: buyUpgrade,
         closeModal,
         answerQuiz,
+        pickTf,
+        submitTf,
         nextQuiz: () => openQuizModal(state.quizSubject),
         setQuizSubj: (subj) => { state.quizSubject = subj; saveState(); openQuizModal(subj); },
         syncLB
