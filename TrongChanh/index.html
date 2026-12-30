@@ -37,6 +37,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
       touch-action: none;
@@ -49,6 +50,7 @@
       display: block;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       background: #4e8c45;
     }
     .hud-glass {
@@ -106,10 +108,10 @@
     }
     .joystick-zone {
       position: fixed;
-      left: 18px;
-      bottom: 22px;
-      width: 126px;
-      height: 126px;
+      left: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      width: 118px;
+      height: 118px;
       border-radius: 9999px;
       background: radial-gradient(circle at center, rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.52));
       border: 2.5px solid rgba(255, 255, 255, 0.32);
@@ -123,10 +125,10 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 54px;
-      height: 54px;
-      margin-left: -27px;
-      margin-top: -27px;
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
       border-radius: 9999px;
       background: radial-gradient(circle at 35% 28%, #f7fee7, #a3e635 55%, #4d7c0f 100%);
       border: 2.5px solid rgba(255, 255, 255, 0.85);
@@ -136,13 +138,14 @@
     }
     .action-pad {
       position: fixed;
-      right: 18px;
-      bottom: 22px;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 12px;
+      gap: 10px;
       z-index: 30;
+      touch-action: manipulation;
     }
     .game-btn-fert {
       display: inline-flex;
@@ -239,8 +242,8 @@
     <div id="seed-hotbar" class="flex items-center gap-1.5"></div>
   </div>
 
-  <!-- Mobile Seed Switcher (Top-right below HUD on small screens) -->
-  <div class="fixed top-15 right-3 z-20 md:hidden flex items-center gap-1 hud-glass p-1 rounded-full" style="top: 56px;">
+  <!-- Mobile Seed Switcher (Bottom-center on small screens, clear of joystick & buttons) -->
+  <div class="fixed left-1/2 -translate-x-1/2 z-20 md:hidden flex items-center gap-1 hud-glass p-1 rounded-full" style="bottom: calc(148px + env(safe-area-inset-bottom, 0px));">
     <div id="seed-hotbar-mobile" class="flex items-center gap-1"></div>
   </div>
 
@@ -407,7 +410,7 @@
       const avatarImg = new Image();
       let avatarReady = false;
       avatarImg.onload = () => { avatarReady = true; };
-      avatarImg.src = './avatar-real.png?v=20261230c';
+      avatarImg.src = './avatar-cutout.png?v=20261230d';
       if (avatarImg.complete && avatarImg.naturalWidth > 0) avatarReady = true;
 
       // Visual FX pools
@@ -1160,12 +1163,16 @@
       joyZone.addEventListener('pointerup', resetJoy);
       joyZone.addEventListener('pointercancel', resetJoy);
 
-      // Canvas setup & 60FPS loop
+      // Canvas setup & 60FPS loop + Tap/Click-to-walk support (works on both Phone & PC!)
       const canvas = document.getElementById('game-canvas');
       const ctx = canvas.getContext('2d');
       let viewW = window.innerWidth;
       let viewH = window.innerHeight;
       let dpr = Math.min(2, window.devicePixelRatio || 1);
+      let lastCamX = 0;
+      let lastCamY = 0;
+      let lastScale = 1;
+      let moveTarget = null;
 
       function resize() {
         viewW = window.innerWidth;
@@ -1176,6 +1183,21 @@
       }
       window.addEventListener('resize', resize);
       resize();
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (modalOpen) return;
+        const rect = canvas.getBoundingClientRect();
+        const wx = (e.clientX - rect.left) / lastScale + lastCamX;
+        const wy = (e.clientY - rect.top) / lastScale + lastCamY;
+        const clampedX = Math.max(46, Math.min(WORLD_W - 46, wx));
+        const clampedY = Math.max(54, Math.min(WORLD_H - 46, wy));
+        // If tapped very close to player & an interactable target, interact immediately
+        if (Math.hypot(clampedX - player.x, clampedY - player.y) < 75 && getNearestTarget()) {
+          performMainAction();
+        } else {
+          moveTarget = { x: clampedX, y: clampedY };
+        }
+      });
 
       function roundRect(x, y, w, h, r) {
         ctx.beginPath();
@@ -1232,13 +1254,27 @@
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
-        // Movement vector
+        // Movement vector (WASD / Arrows / Joystick / Tap-to-walk)
         let mx = joyVec.x;
         let my = joyVec.y;
         if (keys.a || keys.left) mx -= 1;
         if (keys.d || keys.right) mx += 1;
         if (keys.w || keys.up) my -= 1;
         if (keys.s || keys.down) my += 1;
+
+        if (Math.hypot(mx, my) > 0.05) {
+          moveTarget = null;
+        } else if (moveTarget && !modalOpen) {
+          const dx = moveTarget.x - player.x;
+          const dy = moveTarget.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 14) {
+            moveTarget = null;
+          } else {
+            mx = dx / dist;
+            my = dy / dist;
+          }
+        }
 
         const len = Math.hypot(mx, my);
         const speed = 215 + (state.upgrades.speed - 1) * 42;
@@ -1280,7 +1316,7 @@
         }
 
         // Camera smoothly centered on player (clamped to world bounds)
-        const scale = viewW < 640 ? 0.85 : 1.0;
+        const scale = viewW < 640 ? 0.78 : 1.0;
         const visW = viewW / scale;
         const visH = viewH / scale;
         let camX = player.x - visW / 2;
@@ -1289,6 +1325,9 @@
         else camX = Math.max(0, Math.min(WORLD_W - visW, camX));
         if (visH >= WORLD_H) camY = (WORLD_H - visH) / 2;
         else camY = Math.max(0, Math.min(WORLD_H - visH, camY));
+        lastCamX = camX;
+        lastCamY = camY;
+        lastScale = scale;
 
         const target = getNearestTarget();
         updateActionButton();
@@ -1484,38 +1523,19 @@
         ctx.lineTo(player.x + 20, player.y + 8 + armSwing + hopY * 0.7);
         ctx.stroke();
 
-        // HUGE BOBBLEHEAD with REAL face + goofy tilted mini nón lá!
-        const headR = 34;
+        // HUGE BOBBLEHEAD with REAL CUTOUT FACE + goofy tilted mini nón lá!
+        const headR = 36;
+        const headW = 68;
+        const headH = 78;
         const headX = player.x;
-        const headY = player.y - 30 + hopY;
+        const headY = player.y - 34 + hopY;
         ctx.save();
         ctx.translate(headX, headY);
         ctx.rotate(wobbleAng);
         ctx.scale(player.dir * squashX * happyScale, squashY * happyScale);
 
-        // White comic sticker border
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, headR + 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#365314';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
         if (avatarReady || (avatarImg.complete && avatarImg.naturalWidth > 0)) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(0, 0, headR, 0, Math.PI * 2);
-          ctx.clip();
-          // Preserve aspect ratio (cover) so the real face looks super crisp & funny!
-          const iw = avatarImg.naturalWidth || 100;
-          const ih = avatarImg.naturalHeight || 100;
-          const box = (headR + 3) * 2;
-          const sc = Math.max(box / iw, box / ih);
-          const dw = iw * sc;
-          const dh = ih * sc;
-          ctx.drawImage(avatarImg, -dw / 2, -dh / 2, dw, dh);
-          ctx.restore();
+          ctx.drawImage(avatarImg, -headW / 2, -headH / 2, headW, headH);
         } else {
           ctx.fillStyle = '#fde68a';
           ctx.beginPath();
@@ -1524,15 +1544,15 @@
         }
 
         // Cute rosy blush cheeks
-        ctx.fillStyle = 'rgba(251, 113, 133, 0.32)';
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.30)';
         ctx.beginPath();
-        ctx.ellipse(-16, 7, 6.5, 3.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(16, 7, 6.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(-15, 7, 6.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(15, 7, 6.5, 3.5, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Funny tiny tilted Vietnamese conical hat (nón lá mini đội lệch)
         ctx.save();
-        ctx.translate(8, -headR + 2);
+        ctx.translate(8, -headH / 2 + 4);
         ctx.rotate(0.26);
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
@@ -1624,8 +1644,8 @@
         syncLB
       };
 
-      document.getElementById('btn-main-action').addEventListener('click', performMainAction);
-      document.getElementById('btn-fert-action').addEventListener('click', performFertilize);
+      document.getElementById('btn-main-action').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); performMainAction(); });
+      document.getElementById('btn-fert-action').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); performFertilize(); });
       document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
       document.getElementById('btn-open-quiz').addEventListener('click', openQuizPickerModal);
       document.getElementById('btn-open-lb').addEventListener('click', openLbModal);
