@@ -209,10 +209,34 @@
           Tự động lưu nháp &amp; câu sai
         </span>
       </div>
+
+      <!-- Portal Mode Tabs -->
+      <div class="mt-7 inline-flex items-center p-1.5 rounded-full glass-panel gap-1.5" role="tablist" aria-label="Chuyển tab ôn tập và game">
+        <button
+          id="tab-btn-study"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-panel-study"
+          class="px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+        >
+          📚 Ôn Tập Khối 12
+        </button>
+        <button
+          id="tab-btn-game"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-panel-game"
+          class="px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+        >
+          🍋 Game Dành Cho Ba Toi
+        </button>
+      </div>
     </div>
 
-    <!-- Primary Subject Cards: 050 Spotlight-Tilt + 228 Glow-Border -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+    <!-- Tab 1: Primary Subject Cards -->
+    <div id="tab-panel-study" role="tabpanel" aria-labelledby="tab-btn-study" class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
       <!-- Lịch sử 12 -->
       <a
         href="./LichSu/index.html"
@@ -392,7 +416,7 @@
       <a
         href="./HoaHoc/index.html"
         style="--card-spotlight: rgba(244, 63, 94, 0.17); --card-border-glow: rgba(251, 113, 133, 0.72);"
-        class="ux-glow-card ux-tilt glide-in glide-d4 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-7 group"
+        class="ux-glow-card ux-tilt glide-in glide-d4 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-7 group md:col-span-2"
       >
         <div class="space-y-5">
           <div class="flex items-center justify-between gap-3">
@@ -431,12 +455,15 @@
           </span>
         </div>
       </a>
+    </div>
 
+    <!-- Tab 2: Game Dành Cho Ba Toi -->
+    <div id="tab-panel-game" role="tabpanel" aria-labelledby="tab-btn-game" class="hidden grid grid-cols-1 max-w-2xl mx-auto w-full gap-5 sm:gap-6">
       <!-- Game Trồng Chanh 12 -->
       <a
         href="./TrongChanh/index.html"
         style="--card-spotlight: rgba(132, 204, 22, 0.2); --card-border-glow: rgba(163, 230, 53, 0.75);"
-        class="ux-glow-card ux-tilt glide-in glide-d4 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-7 group"
+        class="ux-glow-card ux-tilt glide-in glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-7 group"
       >
         <div class="space-y-5">
           <div class="flex items-center justify-between gap-3">
@@ -589,6 +616,39 @@
           if (window.__uxLite) window.__uxLite.toggle();
         });
       }
+
+      // Portal Tabs: Ôn Tập Khối 12 vs Game Dành Cho Ba Toi
+      const tabStudyBtn = document.getElementById('tab-btn-study');
+      const tabGameBtn = document.getElementById('tab-btn-game');
+      const panelStudy = document.getElementById('tab-panel-study');
+      const panelGame = document.getElementById('tab-panel-game');
+      const ACTIVE_TAB_CLS = 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm';
+      const INACTIVE_TAB_CLS = 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+      function switchPortalTab(tab, pushUrl) {
+        const isGame = tab === 'game';
+        if (panelStudy) panelStudy.classList.toggle('hidden', isGame);
+        if (panelGame) panelGame.classList.toggle('hidden', !isGame);
+        if (tabStudyBtn) {
+          tabStudyBtn.setAttribute('aria-selected', String(!isGame));
+          tabStudyBtn.className = 'px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ' + (!isGame ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS);
+        }
+        if (tabGameBtn) {
+          tabGameBtn.setAttribute('aria-selected', String(isGame));
+          tabGameBtn.className = 'px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ' + (isGame ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS);
+        }
+        if (pushUrl && window.history && window.history.replaceState) {
+          const url = new URL(window.location.href);
+          if (isGame) url.searchParams.set('tab', 'game');
+          else url.searchParams.delete('tab');
+          window.history.replaceState(null, '', url.toString());
+        }
+      }
+      if (tabStudyBtn) tabStudyBtn.addEventListener('click', function () { switchPortalTab('study', true); });
+      if (tabGameBtn) tabGameBtn.addEventListener('click', function () { switchPortalTab('game', true); });
+      try {
+        const initTab = new URLSearchParams(window.location.search).get('tab');
+        if (initTab === 'game') switchPortalTab('game', false);
+      } catch (e) {}
 
       // Tin Học 12 Mode Picker Modal
       const tinCard = document.getElementById('card-tinhoc');
