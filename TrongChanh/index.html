@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vườn Chanh 12 – Game Trồng Chanh Giải Trí</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+    (function () {
+      const saved = localStorage.getItem('tin12_theme') || 'dark';
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/ux-enhance.css?v=20261214k" />
+  <style>
+    :root {
+      --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+      --orb-1: rgba(132, 204, 22, 0.22);
+      --orb-2: rgba(250, 204, 21, 0.18);
+      --orb-3: rgba(16, 185, 129, 0.14);
+      --grid-line: rgba(22, 21, 27, 0.045);
+    }
+    .dark {
+      --orb-1: rgba(132, 204, 22, 0.2);
+      --orb-2: rgba(250, 204, 21, 0.15);
+      --orb-3: rgba(16, 185, 129, 0.14);
+      --grid-line: rgba(255, 255, 255, 0.042);
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: clip;
+    }
+    #arch-grid {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(ellipse 82% 72% at 50% 32%, #000 32%, transparent 100%);
+      mask-image: radial-gradient(ellipse 82% 72% at 50% 32%, #000 32%, transparent 100%);
+    }
+    #ambient-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .bg-orb { position: absolute; border-radius: 9999px; will-change: transform; }
+    .orb-1 {
+      width: 56vw; height: 56vw; max-width: 740px; max-height: 740px; top: -18%; left: -12%;
+      background: radial-gradient(circle at center, var(--orb-1) 0%, transparent 68%);
+      animation: orbFloat1 18s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 50vw; height: 50vw; max-width: 680px; max-height: 680px; top: 18%; right: -14%;
+      background: radial-gradient(circle at center, var(--orb-2) 0%, transparent 68%);
+      animation: orbFloat2 22s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 54vw; height: 54vw; max-width: 720px; max-height: 720px; bottom: -24%; left: 20%;
+      background: radial-gradient(circle at center, var(--orb-3) 0%, transparent 68%);
+      animation: orbFloat3 26s ease-in-out infinite alternate;
+    }
+    @keyframes orbFloat1 { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(5vw,5vh,0) scale(1.07); } }
+    @keyframes orbFloat2 { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(-6vw,5vh,0) scale(1.05); } }
+    @keyframes orbFloat3 { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(5vw,-5vh,0) scale(1.08); } }
+
+    .glass-panel {
+      background: var(--ux-glass, rgba(255,255,255,0.78));
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1px solid var(--ux-line, rgba(15,23,42,0.08));
+      box-shadow: 0 12px 36px -16px rgba(15,23,42,0.12), inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .dark .glass-panel {
+      background: rgba(14, 16, 22, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 18px 48px -18px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .plot-card {
+      position: relative;
+      transition: transform 0.18s var(--ease-glide), border-color 0.2s ease, box-shadow 0.22s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .plot-card:active { transform: scale(0.96); }
+    .plot-ready {
+      animation: readyPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(132, 204, 22, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(132, 204, 22, 0); }
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(1.1); }
+    }
+    .float-pop {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      pointer-events: none;
+      font-weight: 800;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      z-index: 20;
+      animation: floatUp 0.85s var(--ease-glide) forwards;
+    }
+    @keyframes sway {
+      0%, 100% { transform: rotate(-3deg) scale(1); }
+      50% { transform: rotate(3deg) scale(1.04); }
+    }
+    .plant-sway { display: inline-block; animation: sway 2.8s ease-in-out infinite; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="ux-body min-h-screen bg-[#F5F7F2] text-slate-900 dark:bg-[#07090D] dark:text-slate-100 transition-colors duration-300 antialiased flex flex-col">
+  <div id="arch-grid" aria-hidden="true"></div>
+  <div id="ambient-bg" aria-hidden="true">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-4">
+    <div class="glass-panel rounded-full px-3.5 sm:px-5 py-2.5 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="../index.html" class="w-9 h-9 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-lime-500/20 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors shrink-0" title="Về trang chủ">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </a>
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-lime-500 via-yellow-400 to-emerald-500 text-slate-950 flex items-center justify-center text-lg shadow-md shadow-lime-500/30 shrink-0">
+          🍋
+        </div>
+        <div class="leading-tight min-w-0">
+          <div class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Vườn Chanh 12</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Trồng chanh giải trí • Đua Top Đại Gia</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="sound-toggle" type="button" class="h-8 px-2.5 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.07] dark:border-white/10 text-slate-700 dark:text-slate-200 hover:border-lime-500/50 transition-colors" title="Bật / Tắt âm thanh">
+          🔊
+        </button>
+        <button id="theme-toggle" type="button" role="switch" aria-checked="true" aria-label="Đổi giao diện sáng tối" class="ux-sky-toggle">
+          <span class="ux-sky-clouds" aria-hidden="true"></span>
+          <span class="ux-sky-stars" aria-hidden="true"></span>
+          <span class="ux-sky-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-7 space-y-5">
+    <!-- Top Stats Bar -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="glass-panel rounded-2xl p-3.5 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">🪙</div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Xu hiện có</div>
+          <div id="stat-coins" class="text-lg font-black font-mono tabular-nums text-amber-600 dark:text-amber-300 truncate">0</div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-3.5 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-lime-500/15 border border-lime-500/30 flex items-center justify-center text-xl shrink-0">🍋</div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Đã thu hoạch</div>
+          <div id="stat-harvested" class="text-lg font-black font-mono tabular-nums text-lime-600 dark:text-lime-300 truncate">0 quả</div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-3.5 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-xl shrink-0">✨</div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Phân bón nhanh</div>
+          <div id="stat-fert" class="text-lg font-black font-mono tabular-nums text-fuchsia-600 dark:text-fuchsia-300 truncate">0 gói</div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-3.5 flex items-center gap-3">
+        <div id="weather-icon" class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-xl shrink-0">☀️</div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Thời tiết vườn</div>
+          <div id="weather-label" class="text-xs sm:text-sm font-extrabold text-sky-600 dark:text-sky-300 truncate">Nắng đẹp (×1.2)</div>
+        </div>
+      </div>
+
+      <button id="btn-bonus-quiz" type="button" class="col-span-2 lg:col-span-1 glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-2 text-left border border-emerald-500/35 hover:border-emerald-400 bg-gradient-to-br from-emerald-500/10 to-lime-500/10 hover:scale-[1.01] transition-all cursor-pointer">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-xl shrink-0">🧠</div>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 truncate">Ôn nhanh kiếm Xu</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-400 truncate">+60 🪙 &amp; +1 ✨ mỗi câu</div>
+          </div>
+        </div>
+        <span class="text-emerald-600 dark:text-emerald-300 font-bold text-sm">→</span>
+      </button>
+    </section>
+
+    <!-- Main 2-column layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Farm Garden -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                <span>🌿 Khu Vườn Chanh</span>
+                <span id="level-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lime-500/15 text-lime-700 dark:text-lime-300 border border-lime-500/30">Nông dân tập sự</span>
+              </h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Bấm ô trống để gieo hạt • Bấm cây đang lớn để tưới nước 💧 • Bấm cây chín để thu hoạch 🍋
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-water-all" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer">
+                💧 Tưới hết
+              </button>
+              <button id="btn-harvest-all" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold bg-lime-500/20 hover:bg-lime-500/30 text-lime-800 dark:text-lime-200 border border-lime-500/35 transition-colors cursor-pointer">
+                🧺 Thu hết
+              </button>
+            </div>
+          </div>
+
+          <!-- Action mode selector -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">Chế độ chạm:</span>
+            <button data-tool="auto" class="tool-btn px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer">
+              🌱 Gieo / Tưới / Thu
+            </button>
+            <button data-tool="fertilize" class="tool-btn px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer">
+              ✨ Bón phân (+50% lớn ngay)
+            </button>
+          </div>
+
+          <!-- 9-Plot Garden Grid -->
+          <div id="garden-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3.5 pt-1"></div>
+
+          <!-- Seed Selector Bar -->
+          <div class="pt-3 border-t border-black/[0.07] dark:border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chọn giống chanh để gieo</span>
+              <span id="selected-seed-info" class="text-xs font-semibold text-lime-700 dark:text-lime-300"></span>
+            </div>
+            <div id="seed-bar" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Shop + Leaderboard -->
+      <section class="lg:col-span-5 space-y-4">
+        <!-- Shop & Upgrades -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <span>🏪 Cửa Hàng Nâng Cấp</span>
+            </h2>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Tự động lưu</span>
+          </div>
+          <div id="shop-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Online Leaderboard -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-black text-slate-900 dark:text-white">🏆 BXH Đại Gia Vườn Chanh</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Xếp hạng theo tổng Xu tích luỹ</p>
+            </div>
+            <button id="btn-sync-lb" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm shadow-amber-500/30 transition-all cursor-pointer shrink-0">
+              Gửi điểm ⬆️
+            </button>
+          </div>
+          <div id="lb-body" class="space-y-1.5 text-xs">
+            <div class="text-slate-500 dark:text-slate-400 py-4 text-center">Đang tải bảng xếp hạng...</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Bonus Mini-Quiz Modal -->
+  <div id="quiz-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div id="quiz-modal-backdrop" class="fixed inset-0 bg-slate-950/65 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full max-w-lg glass-panel rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">🧠 Ôn bài nhận quà</span>
+          <h3 class="text-lg font-black text-slate-900 dark:text-white mt-1.5">Trả lời đúng nhận +60 🪙 &amp; +1 ✨</h3>
+        </div>
+        <button id="quiz-modal-close" type="button" class="w-8 h-8 rounded-full bg-black/[0.06] dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div id="quiz-question" class="text-sm sm:text-[15px] font-semibold text-slate-800 dark:text-slate-100 leading-relaxed"></div>
+      <div id="quiz-options" class="space-y-2"></div>
+      <div id="quiz-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xl"></div>
+
+  <script src="../assets/ux-enhance.js?v=20261214k"></script>
+  <script>
+    (function () {
+      const SAVE_KEY = 'trongchanh_save_v1';
+      const LB_API = 'https://textdb.dev/api/data/tracnghiem-vuonchanh12-v1-5a9c2e7b4d1f8063';
+
+      const SEEDS = [
+        { id: 'ta', name: 'Chanh ta', icon: '🍋', cost: 10, reward: 26, growSec: 12, color: 'lime', unlockTotal: 0 },
+        { id: 'khonghat', name: 'Không hạt', icon: '🟢', cost: 40, reward: 105, growSec: 20, color: 'emerald', unlockTotal: 60 },
+        { id: 'dao', name: 'Chanh đào', icon: '🌸', cost: 120, reward: 320, growSec: 30, color: 'rose', unlockTotal: 300 },
+        { id: 'matong', name: 'Mật ong', icon: '🍯', cost: 350, reward: 950, growSec: 42, color: 'amber', unlockTotal: 1200 },
+        { id: 'kimcuong', name: 'Kim cương', icon: '💎', cost: 1000, reward: 2800, growSec: 55, color: 'sky', unlockTotal: 4000 }
+      ];
+
+      const PLOT_UNLOCK_COSTS = [0, 0, 0, 80, 180, 350, 700, 1400, 2800];
+
+      const WEATHERS = [
+        { id: 'sunny', label: 'Nắng đẹp (×1.2 tốc độ)', icon: '☀️', mult: 1.2, autoWater: false },
+        { id: 'rainy', label: 'Mưa rào (Tự tưới ×1.5)', icon: '🌧️', mult: 1.5, autoWater: true },
+        { id: 'breeze', label: 'Gió mát (Bình thường)', icon: '🍃', mult: 1.0, autoWater: false },
+        { id: 'golden', label: 'Nắng vàng (×1.5 Xu!)', icon: '🌈', mult: 1.25, coinMult: 1.5, autoWater: false }
+      ];
+
+      const MINI_QUIZ = [
+        { q: '[Công nghệ 12] Điện áp định mức của lưới điện sinh hoạt 1 pha ở Việt Nam là bao nhiêu?', opts: ['110 V', '220 V', '380 V', '24 V'], ans: 1 },
+        { q: '[Công nghệ 12] Dây nối đất bảo vệ (PE) theo tiêu chuẩn quốc tế có màu gì?', opts: ['Đỏ tươi', 'Đen tuyền', 'Xanh lá sọc vàng', 'Trắng xám'], ans: 2 },
+        { q: '[Công nghệ 12] Aptomat chống giật kết hợp bảo vệ quá tải và ngắn mạch kí hiệu là gì?', opts: ['MCB', 'MCCB', 'RCBO', 'ELCB'], ans: 2 },
+        { q: '[Hóa học 12] Dung dịch amine nào sau đây KHÔNG làm quỳ tím hóa xanh?', opts: ['Methylamine', 'Ethylamine', 'Dimethylamine', 'Aniline'], ans: 3 },
+        { q: '[Hóa học 12] Trong pin điện hoá, quá trình oxi hoá xảy ra ở đâu?', opts: ['Cực dương (cathode)', 'Cực âm (anode)', 'Cầu muối', 'Cả hai cực'], ans: 1 },
+        { q: '[Hóa học 12] Sợi visco thuộc loại polymer nào?', opts: ['Thiên nhiên', 'Bán tổng hợp', 'Tổng hợp', 'Trùng ngưng'], ans: 1 },
+        { q: '[Tin học 12] Thuộc tính CSS nào dùng để thụt lề dòng đầu tiên của đoạn văn?', opts: ['text-align', 'line-height', 'text-indent', 'font-style'], ans: 2 },
+        { q: '[Tin học 12] Kí hiệu nào cho biết một quy định CSS có độ ưu tiên cao nhất?', opts: ['*', '!important', '#top', '@priority'], ans: 1 },
+        { q: '[Lịch sử 12] Chiến dịch nào năm 1950 làm phá sản hoàn toàn kế hoạch Rơve của Pháp?', opts: ['Việt Bắc', 'Biên giới', 'Điện Biên Phủ', 'Hòa Bình'], ans: 1 },
+        { q: '[GDQP 12] Phương châm "4 tại chỗ" gồm: chỉ huy, lực lượng, phương tiện và ... tại chỗ?', opts: ['Vũ khí', 'Hậu cần', 'Kỹ thuật', 'Tài chính'], ans: 1 }
+      ];
+
+      function createDefaultState() {
+        return {
+          coins: 50,
+          totalEarned: 50,
+          harvested: 0,
+          fertilizer: 2,
+          selectedSeed: 'ta',
+          tool: 'auto',
+          sound: true,
+          upgrades: {
+            wateringCan: 1,   // level 1..5
+            autoWater: 0,     // 0 or 1
+            autoHarvest: 0,   // 0 or 1
+            luckyCharm: 0     // 0..3 (+15% coin/lv)
+          },
+          plots: Array.from({ length: 9 }, (_, i) => ({
+            unlocked: i < 3,
+            seedId: null,
+            progress: 0,      // 0..100
+            wateredAt: 0,
+            hasBug: false
+          })),
+          lastTick: Date.now()
+        };
+      }
+
+      let state = loadState();
+      let currentWeather = WEATHERS[0];
+      let weatherEndsAt = Date.now() + 45000;
+      let audioCtx = null;
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+          if (!raw || !Array.isArray(raw.plots) || raw.plots.length !== 9) return createDefaultState();
+          const def = createDefaultState();
+          const merged = Object.assign(def, raw);
+          merged.upgrades = Object.assign(def.upgrades, raw.upgrades || {});
+          // Apply offline growth
+          const elapsedSec = Math.min(3600, Math.max(0, (Date.now() - (merged.lastTick || Date.now())) / 1000));
+          merged.plots.forEach((p) => {
+            if (p.unlocked && p.seedId && p.progress < 100) {
+              const s = SEEDS.find((x) => x.id === p.seedId);
+              if (s) {
+                p.progress = Math.min(100, p.progress + (elapsedSec / s.growSec) * 100);
+              }
+            }
+          });
+          merged.lastTick = Date.now();
+          return merged;
+        } catch {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        state.lastTick = Date.now();
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function playTone(freq, dur = 0.08, type = 'sine', vol = 0.07) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch {}
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function spawnFloat(plotIndex, text, colorClass) {
+        const card = document.querySelector(`[data-plot="${plotIndex}"]`);
+        if (!card) return;
+        const pop = document.createElement('div');
+        pop.className = `float-pop ${colorClass}`;
+        pop.textContent = text;
+        card.appendChild(pop);
+        setTimeout(() => pop.remove(), 880);
+      }
+
+      function getRankTitle(total) {
+        if (total >= 20000) return '👑 Vua Chanh Huyền Thoại';
+        if (total >= 8000) return '💎 Đại Gia Chanh Vàng';
+        if (total >= 2500) return '🌟 Chủ Đồn Điền Chanh';
+        if (total >= 600) return '🌿 Nhà Vườn Chuyên Nghiệp';
+        return '🌱 Nông Dân Tập Sự';
+      }
+
+      function getRewardCoins(seed) {
+        const charmMult = 1 + state.upgrades.luckyCharm * 0.15;
+        const weatherMult = currentWeather.coinMult || 1;
+        return Math.round(seed.reward * charmMult * weatherMult);
+      }
+
+      function handlePlotClick(idx) {
+        const plot = state.plots[idx];
+        if (!plot) return;
+
+        // Locked plot -> unlock
+        if (!plot.unlocked) {
+          const cost = PLOT_UNLOCK_COSTS[idx] || 500;
+          if (state.coins < cost) {
+            showToast(`Cần ${cost.toLocaleString('vi-VN')} 🪙 để mở khóa ô đất này!`);
+            playTone(220, 0.1, 'sawtooth', 0.05);
+            return;
+          }
+          state.coins -= cost;
+          plot.unlocked = true;
+          playTone(587, 0.12, 'triangle');
+          spawnFloat(idx, 'Đã mở ô! 🌱', 'text-lime-500');
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Bug event -> catch bug for bonus!
+        if (plot.hasBug) {
+          plot.hasBug = false;
+          const bonus = 35;
+          state.coins += bonus;
+          state.totalEarned += bonus;
+          playTone(784, 0.1, 'triangle');
+          spawnFloat(idx, `Bắt sâu +${bonus} 🪙`, 'text-amber-500');
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Empty plot -> plant selected seed
+        if (!plot.seedId) {
+          const seed = SEEDS.find((s) => s.id === state.selectedSeed) || SEEDS[0];
+          if (state.totalEarned < seed.unlockTotal) {
+            showToast(`Cần đạt ${seed.unlockTotal.toLocaleString('vi-VN')} tổng xu để mở giống ${seed.name}!`);
+            return;
+          }
+          if (state.coins < seed.cost) {
+            showToast(`Không đủ xu! Cần ${seed.cost} 🪙 (Bấm "Ôn nhanh kiếm Xu" để nhận 60 🪙)`);
+            playTone(200, 0.1, 'sawtooth', 0.05);
+            return;
+          }
+          state.coins -= seed.cost;
+          plot.seedId = seed.id;
+          plot.progress = 4;
+          plot.wateredAt = 0;
+          playTone(440, 0.08, 'sine');
+          spawnFloat(idx, `-${seed.cost} 🪙`, 'text-slate-500 dark:text-slate-300');
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Mature -> harvest!
+        if (plot.progress >= 100) {
+          harvestPlot(idx, true);
+          return;
+        }
+
+        // Growing -> fertilize or water
+        if (state.tool === 'fertilize') {
+          if (state.fertilizer <= 0) {
+            showToast('Hết phân bón! Mua thêm ở Cửa hàng hoặc bấm "Ôn nhanh kiếm Xu".');
+            return;
+          }
+          state.fertilizer -= 1;
+          plot.progress = Math.min(100, plot.progress + 50);
+          playTone(660, 0.1, 'triangle');
+          spawnFloat(idx, '✨ +50%', 'text-fuchsia-500');
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Watering
+        const now = Date.now();
+        if (now - plot.wateredAt < 1200) return;
+        plot.wateredAt = now;
+        const boost = 14 + state.upgrades.wateringCan * 6; // 20%..44%
+        plot.progress = Math.min(100, plot.progress + boost);
+        playTone(520, 0.07, 'sine');
+        spawnFloat(idx, `💧 +${boost}%`, 'text-sky-500');
+        saveState();
+        renderAll();
+      }
+
+      function harvestPlot(idx, withEffects = false) {
+        const plot = state.plots[idx];
+        if (!plot || !plot.unlocked || !plot.seedId || plot.progress < 100) return false;
+        const seed = SEEDS.find((s) => s.id === plot.seedId) || SEEDS[0];
+        const gain = getRewardCoins(seed);
+        state.coins += gain;
+        state.totalEarned += gain;
+        state.harvested += 1;
+        plot.seedId = null;
+        plot.progress = 0;
+        plot.hasBug = false;
+        if (withEffects) {
+          playTone(880, 0.11, 'triangle');
+          spawnFloat(idx, `+${gain.toLocaleString('vi-VN')} 🪙`, 'text-amber-500');
+          if (seed.id === 'kimcuong' && typeof confetti === 'function') {
+            confetti({ particleCount: 35, spread: 55, origin: { y: 0.7 } });
+          }
+        }
+        saveState();
+        renderAll();
+        return true;
+      }
+
+      function waterAll() {
+        let count = 0;
+        const now = Date.now();
+        const boost = 14 + state.upgrades.wateringCan * 6;
+        state.plots.forEach((p, idx) => {
+          if (p.unlocked && p.seedId && p.progress < 100 && now - p.wateredAt >= 1200) {
+            p.wateredAt = now;
+            p.progress = Math.min(100, p.progress + boost);
+            spawnFloat(idx, `💧 +${boost}%`, 'text-sky-500');
+            count++;
+          }
+        });
+        if (count > 0) {
+          playTone(560, 0.09, 'sine');
+          saveState();
+          renderAll();
+        } else {
+          showToast('Chưa có cây nào cần tưới!');
+        }
+      }
+
+      function harvestAll() {
+        let totalGain = 0;
+        let count = 0;
+        state.plots.forEach((p, idx) => {
+          if (p.unlocked && p.seedId && p.progress >= 100) {
+            const seed = SEEDS.find((s) => s.id === p.seedId) || SEEDS[0];
+            const gain = getRewardCoins(seed);
+            state.coins += gain;
+            state.totalEarned += gain;
+            state.harvested += 1;
+            p.seedId = null;
+            p.progress = 0;
+            p.hasBug = false;
+            totalGain += gain;
+            count++;
+            spawnFloat(idx, `+${gain} 🪙`, 'text-amber-500');
+          }
+        });
+        if (count > 0) {
+          playTone(920, 0.12, 'triangle');
+          showToast(`Thu hoạch ${count} cây, nhận +${totalGain.toLocaleString('vi-VN')} 🪙!`);
+          saveState();
+          renderAll();
+        } else {
+          showToast('Chưa có cây chanh nào chín!');
+        }
+      }
+
+      function buyUpgrade(key) {
+        if (key === 'fert') {
+          const cost = 60;
+          if (state.coins < cost) return showToast(`Cần ${cost} 🪙 để mua 3 gói phân bón!`);
+          state.coins -= cost;
+          state.fertilizer += 3;
+          playTone(640, 0.1, 'triangle');
+          showToast('Đã mua +3 gói phân bón ✨!');
+        } else if (key === 'wateringCan') {
+          if (state.upgrades.wateringCan >= 5) return;
+          const cost = state.upgrades.wateringCan * 120;
+          if (state.coins < cost) return showToast(`Cần ${cost.toLocaleString('vi-VN')} 🪙!`);
+          state.coins -= cost;
+          state.upgrades.wateringCan += 1;
+          playTone(720, 0.12, 'triangle');
+          showToast(`Đã nâng Bình tưới lên Cấp ${state.upgrades.wateringCan}!`);
+        } else if (key === 'autoWater') {
+          if (state.upgrades.autoWater) return;
+          const cost = 450;
+          if (state.coins < cost) return showToast(`Cần ${cost} 🪙!`);
+          state.coins -= cost;
+          state.upgrades.autoWater = 1;
+          playTone(760, 0.14, 'triangle');
+          showToast('Đã lắp Hệ thống Tưới Tự Động 🤖!');
+        } else if (key === 'autoHarvest') {
+          if (state.upgrades.autoHarvest) return;
+          const cost = 900;
+          if (state.coins < cost) return showToast(`Cần ${cost} 🪙!`);
+          state.coins -= cost;
+          state.upgrades.autoHarvest = 1;
+          playTone(820, 0.14, 'triangle');
+          showToast('Đã mua Máy Thu Hoạch Tự Động 🚜!');
+        } else if (key === 'luckyCharm') {
+          if (state.upgrades.luckyCharm >= 5) return;
+          const cost = (state.upgrades.luckyCharm + 1) * 300;
+          if (state.coins < cost) return showToast(`Cần ${cost.toLocaleString('vi-VN')} 🪙!`);
+          state.coins -= cost;
+          state.upgrades.luckyCharm += 1;
+          playTone(880, 0.14, 'triangle');
+          showToast(`Bùa Được Mùa Cấp ${state.upgrades.luckyCharm} (+${state.upgrades.luckyCharm * 15}% xu)!`);
+        }
+        saveState();
+        renderAll();
+      }
+
+      function renderGarden() {
+        const grid = document.getElementById('garden-grid');
+        if (!grid) return;
+        grid.innerHTML = state.plots.map((p, idx) => {
+          if (!p.unlocked) {
+            const cost = PLOT_UNLOCK_COSTS[idx] || 500;
+            return `
+              <button data-plot="${idx}" onclick="window.__chanh.clickPlot(${idx})" class="plot-card h-28 sm:h-32 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.02] hover:border-lime-500/60 flex flex-col items-center justify-center gap-1 p-2 cursor-pointer">
+                <span class="text-xl opacity-70">🔒</span>
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Mở ô đất</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">${cost.toLocaleString('vi-VN')} 🪙</span>
+              </button>
+            `;
+          }
+          if (!p.seedId) {
+            return `
+              <button data-plot="${idx}" onclick="window.__chanh.clickPlot(${idx})" class="plot-card h-28 sm:h-32 rounded-2xl border border-amber-900/20 dark:border-amber-500/20 bg-gradient-to-b from-amber-100/70 to-amber-200/50 dark:from-amber-950/35 dark:to-stone-900/50 hover:border-lime-500 flex flex-col items-center justify-center gap-1 p-2 cursor-pointer">
+                <span class="text-2xl opacity-65">🟫</span>
+                <span class="text-[11px] font-bold text-amber-900/75 dark:text-amber-200/75">Bấm gieo hạt</span>
+              </button>
+            `;
+          }
+          const seed = SEEDS.find((s) => s.id === p.seedId) || SEEDS[0];
+          const pct = Math.min(100, Math.floor(p.progress));
+          const isReady = pct >= 100;
+          let stageEmoji = '🌱';
+          let stageLabel = 'Nảy mầm';
+          if (isReady) { stageEmoji = seed.icon; stageLabel = 'Thu hoạch!'; }
+          else if (pct >= 70) { stageEmoji = '🌼'; stageLabel = 'Ra hoa'; }
+          else if (pct >= 35) { stageEmoji = '🌿'; stageLabel = 'Đang lớn'; }
+
+          return `
+            <button data-plot="${idx}" onclick="window.__chanh.clickPlot(${idx})" class="plot-card ${isReady ? 'plot-ready border-lime-500 bg-lime-500/15 dark:bg-lime-500/15' : 'border-emerald-500/30 bg-emerald-500/[0.07] dark:bg-emerald-950/35'} h-28 sm:h-32 rounded-2xl border flex flex-col items-center justify-between p-2.5 cursor-pointer">
+              <div class="w-full flex items-center justify-between text-[10px] font-bold">
+                <span class="truncate text-slate-600 dark:text-slate-300">${seed.name}</span>
+                ${p.hasBug ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white animate-bounce">🐛 Bắt!</span>' : `<span class="font-mono text-lime-700 dark:text-lime-300">${pct}%</span>`}
+              </div>
+              <div class="text-3xl sm:text-4xl leading-none ${isReady ? 'plant-sway' : ''}">${stageEmoji}</div>
+              <div class="w-full space-y-1">
+                <div class="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300 ${isReady ? 'bg-lime-500' : 'bg-emerald-500'}" style="width:${pct}%"></div>
+                </div>
+                <div class="text-[10px] font-bold ${isReady ? 'text-lime-700 dark:text-lime-300' : 'text-slate-500 dark:text-slate-400'}">${stageLabel}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderSeeds() {
+        const bar = document.getElementById('seed-bar');
+        const info = document.getElementById('selected-seed-info');
+        if (!bar) return;
+        bar.innerHTML = SEEDS.map((s) => {
+          const locked = state.totalEarned < s.unlockTotal;
+          const active = state.selectedSeed === s.id;
+          return `
+            <button
+              type="button"
+              onclick="window.__chanh.selectSeed('${s.id}')"
+              class="p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                active
+                  ? 'border-lime-500 bg-lime-500/15 shadow-sm shadow-lime-500/20'
+                  : locked
+                  ? 'border-slate-200/70 dark:border-white/10 opacity-55 bg-black/[0.02] dark:bg-white/[0.02]'
+                  : 'border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-lime-400/60'
+              }"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-lg">${locked ? '🔒' : s.icon}</span>
+                <span class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-300">${s.cost}🪙</span>
+              </div>
+              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-1 truncate">${s.name}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${locked ? `Mở: ${s.unlockTotal} xu` : `Bán ~${getRewardCoins(s)}🪙`}</div>
+            </button>
+          `;
+        }).join('');
+        const cur = SEEDS.find((s) => s.id === state.selectedSeed) || SEEDS[0];
+        if (info) info.textContent = `${cur.icon} ${cur.name} (${cur.growSec}s • +${getRewardCoins(cur)} 🪙)`;
+      }
+
+      function renderShop() {
+        const list = document.getElementById('shop-list');
+        if (!list) return;
+        const items = [
+          {
+            key: 'fert', icon: '✨', title: 'Gói 3 Phân Bón Nhanh',
+            desc: 'Kích cây lớn ngay +50% khi bón',
+            cost: 60, maxed: false, badge: `Đang có: ${state.fertilizer}`
+          },
+          {
+            key: 'wateringCan', icon: '🚿', title: `Bình Tưới Siêu Tốc (Cấp ${state.upgrades.wateringCan}/5)`,
+            desc: `Mỗi lần tưới tăng +${14 + state.upgrades.wateringCan * 6}% tiến độ`,
+            cost: state.upgrades.wateringCan * 120, maxed: state.upgrades.wateringCan >= 5
+          },
+          {
+            key: 'luckyCharm', icon: '🍀', title: `Bùa Được Mùa (Cấp ${state.upgrades.luckyCharm}/5)`,
+            desc: `Tăng +${(state.upgrades.luckyCharm + 1) * 15}% giá bán mọi loại chanh`,
+            cost: (state.upgrades.luckyCharm + 1) * 300, maxed: state.upgrades.luckyCharm >= 5
+          },
+          {
+            key: 'autoWater', icon: '🤖', title: 'Hệ Thống Tưới Tự Động',
+            desc: 'Tự động tưới toàn vườn mỗi 4 giây',
+            cost: 450, maxed: state.upgrades.autoWater >= 1
+          },
+          {
+            key: 'autoHarvest', icon: '🚜', title: 'Máy Thu Hoạch Tự Động',
+            desc: 'Tự động thu hoạch chanh chín & cộng xu',
+            cost: 900, maxed: state.upgrades.autoHarvest >= 1
+          }
+        ];
+
+        list.innerHTML = items.map((it) => `
+          <div class="p-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] flex items-center justify-center text-lg shrink-0">${it.icon}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${it.title}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${it.desc}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              ${it.maxed ? 'disabled' : `onclick="window.__chanh.buy('${it.key}')"`}
+              class="px-3 py-1.5 rounded-full text-xs font-bold font-mono shrink-0 transition-all ${
+                it.maxed
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 cursor-default'
+                  : state.coins >= it.cost
+                  ? 'bg-lime-500 hover:bg-lime-400 text-slate-950 shadow-sm cursor-pointer'
+                  : 'bg-black/[0.06] dark:bg-white/10 text-slate-500 dark:text-slate-400 cursor-pointer'
+              }"
+            >
+              ${it.maxed ? 'Đã mua ✓' : `${it.cost.toLocaleString('vi-VN')} 🪙`}
+            </button>
+          </div>
+        `).join('');
+      }
+
+      function renderStatsAndTools() {
+        document.getElementById('stat-coins').textContent = state.coins.toLocaleString('vi-VN');
+        document.getElementById('stat-harvested').textContent = `${state.harvested.toLocaleString('vi-VN')} quả`;
+        document.getElementById('stat-fert').textContent = `${state.fertilizer} gói`;
+        document.getElementById('level-badge').textContent = getRankTitle(state.totalEarned);
+        document.getElementById('weather-icon').textContent = currentWeather.icon;
+        document.getElementById('weather-label').textContent = currentWeather.label;
+        document.getElementById('sound-toggle').textContent = state.sound ? '🔊' : '🔇';
+
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-tool') === state.tool;
+          btn.className = `tool-btn px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+            active
+              ? 'bg-lime-500 text-slate-950 border-lime-500 shadow-sm'
+              : 'bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-black/[0.08] dark:border-white/10 hover:border-lime-400/50'
+          }`;
+        });
+      }
+
+      function renderAll() {
+        renderStatsAndTools();
+        renderGarden();
+        renderSeeds();
+        renderShop();
+      }
+
+      // Game Loop (1s tick)
+      let tickCounter = 0;
+      setInterval(() => {
+        tickCounter++;
+        const now = Date.now();
+        if (now >= weatherEndsAt) {
+          currentWeather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+          weatherEndsAt = now + 45000;
+          showToast(`Thời tiết đổi sang: ${currentWeather.icon} ${currentWeather.label}`);
+        }
+
+        let changed = false;
+        state.plots.forEach((p, idx) => {
+          if (!p.unlocked || !p.seedId) return;
+          const seed = SEEDS.find((s) => s.id === p.seedId);
+          if (!seed) return;
+
+          if (p.progress < 100) {
+            const baseStep = 100 / seed.growSec;
+            const mult = currentWeather.mult || 1;
+            p.progress = Math.min(100, p.progress + baseStep * mult);
+            changed = true;
+
+            // Random bug event (1.2% chance/s)
+            if (!p.hasBug && p.progress > 20 && p.progress < 90 && Math.random() < 0.012) {
+              p.hasBug = true;
+            }
+          }
+
+          // Auto-water every 4s
+          if ((state.upgrades.autoWater || currentWeather.autoWater) && tickCounter % 4 === 0 && p.progress < 100) {
+            p.progress = Math.min(100, p.progress + 8);
+            changed = true;
+          }
+
+          // Auto-harvest when mature
+          if (state.upgrades.autoHarvest && p.progress >= 100) {
+            harvestPlot(idx, false);
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          saveState();
+          renderStatsAndTools();
+          renderGarden();
+          renderShop();
+        }
+      }, 1000);
+
+      // Mini-Quiz Modal
+      let activeQuiz = null;
+      function openBonusQuiz() {
+        activeQuiz = MINI_QUIZ[Math.floor(Math.random() * MINI_QUIZ.length)];
+        document.getElementById('quiz-question').textContent = activeQuiz.q;
+        const fb = document.getElementById('quiz-feedback');
+        fb.classList.add('hidden');
+        document.getElementById('quiz-options').innerHTML = activeQuiz.opts.map((opt, i) => `
+          <button type="button" onclick="window.__chanh.answerQuiz(${i})" class="w-full text-left p-3 rounded-2xl border border-slate-200/85 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] hover:border-emerald-500 text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all cursor-pointer">
+            <span class="inline-block w-6 font-mono font-bold text-emerald-600 dark:text-emerald-400">${String.fromCharCode(65 + i)}.</span> ${opt}
+          </button>
+        `).join('');
+        document.getElementById('quiz-modal').classList.remove('hidden');
+      }
+
+      function answerQuiz(choiceIdx) {
+        if (!activeQuiz) return;
+        const fb = document.getElementById('quiz-feedback');
+        fb.classList.remove('hidden');
+        if (choiceIdx === activeQuiz.ans) {
+          state.coins += 60;
+          state.totalEarned += 60;
+          state.fertilizer += 1;
+          playTone(880, 0.14, 'triangle');
+          fb.className = 'p-3 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+          fb.textContent = '🎉 Chính xác! Bạn nhận ngay +60 🪙 và +1 gói Phân bón ✨!';
+          saveState();
+          renderAll();
+        } else {
+          playTone(210, 0.12, 'sawtooth', 0.05);
+          fb.className = 'p-3 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30';
+          fb.textContent = `❌ Chưa đúng rồi! Đáp án đúng là ${String.fromCharCode(65 + activeQuiz.ans)}. ${activeQuiz.opts[activeQuiz.ans]}`;
+        }
+        activeQuiz = null;
+        setTimeout(() => document.getElementById('quiz-modal').classList.add('hidden'), 1500);
+      }
+
+      // Online Leaderboard (textdb.dev)
+      let lbData = [];
+      async function fetchLB() {
+        try {
+          const res = await fetch(LB_API + '?t=' + Date.now());
+          const text = await res.text();
+          const parsed = text ? JSON.parse(text) : [];
+          lbData = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          lbData = [];
+        }
+        renderLB();
+      }
+
+      function renderLB() {
+        const box = document.getElementById('lb-body');
+        if (!box) return;
+        if (!lbData.length) {
+          box.innerHTML = '<div class="text-slate-500 dark:text-slate-400 py-4 text-center">Chưa có ai lên BXH. Hãy là người đầu tiên! 🍋</div>';
+          return;
+        }
+        const sorted = [...lbData].sort((a, b) => (b.totalEarned || 0) - (a.totalEarned || 0)).slice(0, 8);
+        box.innerHTML = sorted.map((e, i) => `
+          <div class="px-3 py-2 rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 text-center font-black ${i === 0 ? 'text-amber-500' : i === 1 ? 'text-slate-400' : i === 2 ? 'text-orange-500' : 'text-slate-500'}">#${i + 1}</span>
+              <span class="font-bold text-slate-800 dark:text-slate-100 truncate">${String(e.name || 'Ẩn danh').replace(/</g, '&lt;')}</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono font-bold shrink-0">
+              <span class="text-lime-600 dark:text-lime-300">${Number(e.harvested || 0)}🍋</span>
+              <span class="text-amber-600 dark:text-amber-300">${Number(e.totalEarned || 0).toLocaleString('vi-VN')}🪙</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      async function syncLB() {
+        let player = null;
+        try { player = JSON.parse(localStorage.getItem('tin12_player') || 'null'); } catch {}
+        let name = player && player.name ? (player.className ? `${player.name} (${player.className})` : player.name) : '';
+        if (!name) {
+          name = (window.prompt('Nhập tên của bạn để lên BXH Vườn Chanh:') || '').trim();
+          if (!name) return;
+          try { localStorage.setItem('tin12_player', JSON.stringify({ name, className: '' })); } catch {}
+        }
+        showToast('Đang gửi điểm lên BXH...');
+        try {
+          await fetchLB();
+          const idx = lbData.findIndex((e) => String(e.name || '').toLowerCase() === name.toLowerCase());
+          const entry = { name, totalEarned: state.totalEarned, harvested: state.harvested, updatedAt: Date.now() };
+          if (idx >= 0) {
+            if (state.totalEarned >= (lbData[idx].totalEarned || 0)) lbData[idx] = entry;
+          } else {
+            lbData.push(entry);
+          }
+          lbData.sort((a, b) => (b.totalEarned || 0) - (a.totalEarned || 0));
+          lbData = lbData.slice(0, 50);
+          await fetch(LB_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'value=' + encodeURIComponent(JSON.stringify(lbData))
+          });
+          renderLB();
+          showToast('Đã cập nhật BXH Vườn Chanh thành công! 🏆');
+        } catch {
+          showToast('Không thể kết nối BXH lúc này, thử lại sau nhé!');
+        }
+      }
+
+      // Wire UI
+      window.__chanh = {
+        clickPlot: handlePlotClick,
+        selectSeed: (id) => { state.selectedSeed = id; saveState(); renderSeeds(); },
+        buy: buyUpgrade,
+        answerQuiz
+      };
+
+      document.getElementById('btn-water-all').addEventListener('click', waterAll);
+      document.getElementById('btn-harvest-all').addEventListener('click', harvestAll);
+      document.getElementById('btn-bonus-quiz').addEventListener('click', openBonusQuiz);
+      document.getElementById('btn-sync-lb').addEventListener('click', syncLB);
+      document.getElementById('quiz-modal-close').addEventListener('click', () => document.getElementById('quiz-modal').classList.add('hidden'));
+      document.getElementById('quiz-modal-backdrop').addEventListener('click', () => document.getElementById('quiz-modal').classList.add('hidden'));
+      document.getElementById('sound-toggle').addEventListener('click', () => {
+        state.sound = !state.sound;
+        saveState();
+        renderStatsAndTools();
+      });
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tool = btn.getAttribute('data-tool');
+          renderStatsAndTools();
+        });
+      });
+
+      const themeBtn = document.getElementById('theme-toggle');
+      function syncTheme() {
+        themeBtn.setAttribute('aria-checked', String(document.documentElement.classList.contains('dark')));
+      }
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+        document.documentElement.classList.toggle('dark', next === 'dark');
+        localStorage.setItem('tin12_theme', next);
+        syncTheme();
+      });
+      syncTheme();
+
+      renderAll();
+      fetchLB();
+    })();
+  </script>
+</body>
+</html>
