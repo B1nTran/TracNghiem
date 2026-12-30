@@ -1469,6 +1469,54 @@
           bg.fillRect(WORLD_W - 36, fy - 5, 22, 10);
         }
 
+        // Helper to draw a realistic pointed lemon with 3D shading & little leaf!
+        function drawRealLemon(c, x, y, size, mainColor, darkColor, angle) {
+          c.save();
+          c.translate(x, y);
+          c.rotate(angle);
+          // Pointed lemon silhouette (2 iconic citrus tips!)
+          c.beginPath();
+          c.moveTo(-size * 1.15, 0);
+          c.bezierCurveTo(-size * 0.75, -size * 0.85, size * 0.75, -size * 0.85, size * 1.15, 0);
+          c.bezierCurveTo(size * 0.75, size * 0.85, -size * 0.75, size * 0.85, -size * 1.15, 0);
+          c.closePath();
+
+          const grad = c.createRadialGradient(-size * 0.3, -size * 0.35, size * 0.1, 0, 0, size * 1.15);
+          grad.addColorStop(0, '#fefce8');
+          grad.addColorStop(0.28, mainColor);
+          grad.addColorStop(1, darkColor);
+          c.fillStyle = grad;
+          c.fill();
+          c.strokeStyle = 'rgba(20, 40, 10, 0.45)';
+          c.lineWidth = 1.2;
+          c.stroke();
+
+          // Glossy highlight dot
+          c.fillStyle = 'rgba(255, 255, 255, 0.65)';
+          c.beginPath();
+          c.ellipse(-size * 0.28, -size * 0.3, size * 0.28, size * 0.13, -0.3, 0, Math.PI * 2);
+          c.fill();
+
+          // Subtle citrus peel dimples
+          c.fillStyle = 'rgba(0, 0, 0, 0.12)';
+          c.fillRect(size * 0.15, size * 0.15, 1.3, 1.3);
+          c.fillRect(-size * 0.1, size * 0.28, 1.3, 1.3);
+          c.fillRect(size * 0.38, -size * 0.05, 1.3, 1.3);
+
+          // Tiny stem & fresh green leaf on top
+          c.strokeStyle = '#365314';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(size * 0.95, -size * 0.15);
+          c.lineTo(size * 1.22, -size * 0.45);
+          c.stroke();
+          c.fillStyle = '#22c55e';
+          c.beginPath();
+          c.ellipse(size * 0.72, -size * 0.62, size * 0.45, size * 0.22, -0.6, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+
         // 6. Lush decorative lemon trees around farm corners
         const trees = [
           [82, 92], [1118, 92], [82, 420], [1118, 420], [82, 740], [1118, 740], [420, 748], [780, 748], [985, 725]
@@ -1485,11 +1533,10 @@
           bg.beginPath(); bg.arc(tx + 12, ty - 10, 20, 0, Math.PI * 2); bg.fill();
           bg.fillStyle = '#65b741';
           bg.beginPath(); bg.arc(tx - 4, ty - 18, 16, 0, Math.PI * 2); bg.fill();
-          // Tiny golden lemons in tree
-          bg.fillStyle = '#facc15';
-          bg.beginPath(); bg.arc(tx - 14, ty - 4, 4, 0, Math.PI * 2); bg.fill();
-          bg.beginPath(); bg.arc(tx + 11, ty - 14, 4, 0, Math.PI * 2); bg.fill();
-          bg.beginPath(); bg.arc(tx + 4, ty + 4, 4, 0, Math.PI * 2); bg.fill();
+          // Realistic golden lemons hanging in background trees
+          drawRealLemon(bg, tx - 14, ty - 4, 6.5, '#facc15', '#ca8a04', 0.3);
+          drawRealLemon(bg, tx + 11, ty - 14, 6.5, '#facc15', '#ca8a04', -0.25);
+          drawRealLemon(bg, tx + 4, ty + 5, 6.5, '#a3e635', '#4d7c0f', 0.45);
         }
 
         // 7. Decor wild flowers
@@ -1596,19 +1643,53 @@
             ctx.beginPath(); ctx.arc(cx + fx, cy + fy + bob * 0.6, 1.8, 0, Math.PI * 2); ctx.fill();
           }
         } else {
-          // Glossy ripe lemons!
-          for (const [fx, fy] of fruitPos) {
-            ctx.fillStyle = seed.color;
+          // Realistic 3D pointed lemons with stem, leaf & citrus sheen!
+          const darkMap = {
+            '#a3e635': '#4d7c0f',
+            '#34d399': '#047857',
+            '#fb7185': '#be123c',
+            '#fbbf24': '#b45309',
+            '#38bdf8': '#0369a1'
+          };
+          const darkC = darkMap[seed.color] || '#4d7c0f';
+          const lemonLayout = [
+            [-13, -3, 0.35],
+            [12, -7, -0.3],
+            [1, 5, 0.2],
+            [-3, -17, -0.15]
+          ];
+          for (const [fx, fy, ang] of lemonLayout) {
+            const x = cx + fx;
+            const y = cy + fy + bob;
+            const sz = 8.2;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(ang);
             ctx.beginPath();
-            ctx.ellipse(cx + fx, cy + fy + bob, 6.5, 5, 0.35, 0, Math.PI * 2);
+            ctx.moveTo(-sz * 1.15, 0);
+            ctx.bezierCurveTo(-sz * 0.72, -sz * 0.86, sz * 0.72, -sz * 0.86, sz * 1.15, 0);
+            ctx.bezierCurveTo(sz * 0.72, sz * 0.86, -sz * 0.72, sz * 0.86, -sz * 1.15, 0);
+            ctx.closePath();
+            const g = ctx.createRadialGradient(-sz * 0.3, -sz * 0.35, 1, 0, 0, sz * 1.15);
+            g.addColorStop(0, '#fefce8');
+            g.addColorStop(0.28, seed.color);
+            g.addColorStop(1, darkC);
+            ctx.fillStyle = g;
             ctx.fill();
-            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+            ctx.strokeStyle = 'rgba(15, 35, 10, 0.5)';
             ctx.lineWidth = 1.2;
             ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            // Shine
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
             ctx.beginPath();
-            ctx.ellipse(cx + fx - 2, cy + fy - 1.5 + bob, 2.2, 1.2, 0.35, 0, Math.PI * 2);
+            ctx.ellipse(-sz * 0.28, -sz * 0.3, sz * 0.28, sz * 0.13, -0.3, 0, Math.PI * 2);
             ctx.fill();
+            // Little green citrus leaf on stem
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(sz * 0.65, -sz * 0.58, sz * 0.45, sz * 0.22, -0.55, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
           }
         }
       }
@@ -1936,17 +2017,46 @@
 
         ctx.restore();
 
-        // Bold Meme Impact-style Caption above head (viền đen chữ trắng/vàng kiểu ảnh chế!)
+        // Crisp, super-readable Comic Speech Bubble above head (Inter bold, clean Vietnamese diacritics!)
         if (player.speechTimer > 0 && player.speech) {
           ctx.save();
-          ctx.font = '900 13px Impact, "Arial Black", Inter, sans-serif';
+          ctx.font = '800 13px Inter, system-ui, sans-serif';
+          const tw = ctx.measureText(player.speech).width;
+          const bw = tw + 24;
+          const bh = 30;
+          const bx = headX - bw / 2;
+          const by = headY - headH / 2 - 40;
+          // Bubble shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          roundRect(bx + 2, by + 3, bw, bh, 15);
+          ctx.fill();
+          // Crisp white bubble
+          ctx.fillStyle = '#ffffff';
+          roundRect(bx, by, bw, bh, 15);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // Little speech pointer triangle
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(headX - 6, by + bh - 1);
+          ctx.lineTo(headX + 6, by + bh - 1);
+          ctx.lineTo(headX, by + bh + 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(headX - 6, by + bh);
+          ctx.lineTo(headX, by + bh + 7);
+          ctx.lineTo(headX + 6, by + bh);
+          ctx.stroke();
+          // Sharp black text (super clear Vietnamese!)
+          ctx.fillStyle = '#0f172a';
           ctx.textAlign = 'center';
-          const sy = headY - headH / 2 - 14;
-          ctx.lineWidth = 4.5;
-          ctx.strokeStyle = '#000000';
-          ctx.strokeText(player.speech, headX, sy);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillText(player.speech, headX, sy);
+          ctx.textBaseline = 'middle';
+          ctx.fillText(player.speech, headX, by + bh / 2 + 0.5);
           ctx.restore();
         }
         ctx.restore();
