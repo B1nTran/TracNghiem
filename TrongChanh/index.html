@@ -280,7 +280,7 @@
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
       }
 
-      // Player entity
+      // Player entity (Big Bobblehead Goofy Farmer!)
       const player = {
         x: WORLD_W / 2,
         y: 235,
@@ -288,8 +288,31 @@
         vy: 0,
         dir: 1,
         walkPhase: 0,
-        radius: 20
+        happyTimer: 0,
+        speech: 'Trồng chanh thôi ba ơi! 🍋',
+        speechTimer: 3.5,
+        radius: 22
       };
+
+      const MEME_QUOTES = [
+        'Chanh tới công chuyện! 🍋',
+        'Giàu to rồi ba ơi! 🤑',
+        'Đỉnh nóc kịch trần! 🔥',
+        'Tưới lẹ kẻo héo! 💧',
+        'Ôn Sử Tin kiếm lúa! 📚',
+        'Vua chanh tương lai! 👑',
+        'Hehe chanh ngon quá! 😁'
+      ];
+
+      function sayMeme(customText, dur = 2.4) {
+        player.speech = customText || MEME_QUOTES[Math.floor(Math.random() * MEME_QUOTES.length)];
+        player.speechTimer = dur;
+      }
+
+      const avatarImg = new Image();
+      let avatarReady = false;
+      avatarImg.onload = () => { avatarReady = true; };
+      avatarImg.src = './avatar.png?v=20261230a';
 
       // Visual FX pools
       const particles = [];
@@ -592,6 +615,8 @@
           playTone(880, 0.12, 'triangle');
           spawnParticles(cx, cy, '#facc15', 18);
           addFloatText(cx, cy - 20, `+${gain.toLocaleString('vi-VN')} 🪙`, '#fde047');
+          player.happyTimer = 0.7;
+          sayMeme();
           if (seed.id === 'kimcuong' && typeof confetti === 'function') {
             confetti({ particleCount: 40, spread: 60, origin: { y: 0.65 } });
           }
@@ -1123,10 +1148,12 @@
           player.x = Math.max(46, Math.min(WORLD_W - 46, player.x + nx * speed * dt));
           player.y = Math.max(54, Math.min(WORLD_H - 46, player.y + ny * speed * dt));
           if (Math.abs(nx) > 0.1) player.dir = nx >= 0 ? 1 : -1;
-          player.walkPhase += dt * 11;
+          player.walkPhase += dt * 15;
         } else {
           player.walkPhase = 0;
         }
+        if (player.happyTimer > 0) player.happyTimer = Math.max(0, player.happyTimer - dt);
+        if (player.speechTimer > 0) player.speechTimer = Math.max(0, player.speechTimer - dt);
 
         // Update particles & float texts
         for (let i = particles.length - 1; i >= 0; i--) {
@@ -1311,39 +1338,127 @@
           ctx.restore();
         }
 
-        // Draw Player (Cute Farmer with Conical Hat)
+        // Draw Player (Hilarious Big Bobblehead + Goofy Wobble Walk!)
         ctx.save();
-        const bobY = Math.abs(Math.sin(player.walkPhase)) * -5;
-        // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        const isWalking = player.walkPhase > 0;
+        const hopY = isWalking ? Math.abs(Math.sin(player.walkPhase)) * -10 : Math.sin(now / 380) * 1.5;
+        const wobbleAng = isWalking ? Math.sin(player.walkPhase) * 0.26 : Math.sin(now / 520) * 0.05;
+        const squashX = isWalking ? 1 + Math.cos(player.walkPhase * 2) * 0.09 : 1;
+        const squashY = isWalking ? 1 - Math.cos(player.walkPhase * 2) * 0.09 : 1;
+        const happyScale = player.happyTimer > 0 ? 1 + Math.sin(player.happyTimer * 26) * 0.14 : 1;
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
-        ctx.ellipse(player.x, player.y + 18, 17, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(player.x, player.y + 22, 20 + (hopY < -4 ? -3 : 0), 8, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Body
+
+        // Tiny goofy flailing legs
+        const legSwing = isWalking ? Math.sin(player.walkPhase) * 11 : 0;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(player.x - 5, player.y + 11 + hopY * 0.5);
+        ctx.lineTo(player.x - 7 - legSwing, player.y + 21 + Math.min(0, legSwing * 0.35));
+        ctx.moveTo(player.x + 5, player.y + 11 + hopY * 0.5);
+        ctx.lineTo(player.x + 7 + legSwing, player.y + 21 + Math.min(0, -legSwing * 0.35));
+        ctx.stroke();
+
+        // Tiny overalls body
         ctx.fillStyle = '#2563eb';
-        roundRect(player.x - 13, player.y - 4 + bobY, 26, 22, 9); ctx.fill();
-        // Head
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.arc(player.x, player.y - 12 + bobY, 13, 0, Math.PI * 2);
+        roundRect(player.x - 11, player.y - 3 + hopY * 0.7, 22, 18, 8);
         ctx.fill();
-        // Eyes
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(player.x - 7, player.y + 2 + hopY * 0.7, 4, 4);
+        ctx.fillRect(player.x + 3, player.y + 2 + hopY * 0.7, 4, 4);
+
+        // Goofy waving arms
+        const armSwing = isWalking ? Math.sin(player.walkPhase) * 12 : Math.sin(now / 300) * 2;
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
-        ctx.arc(player.x + player.dir * 4 - 3, player.y - 12 + bobY, 2, 0, Math.PI * 2);
-        ctx.arc(player.x + player.dir * 4 + 4, player.y - 12 + bobY, 2, 0, Math.PI * 2);
+        ctx.moveTo(player.x - 10, player.y + 2 + hopY * 0.7);
+        ctx.lineTo(player.x - 20, player.y + 8 - armSwing + hopY * 0.7);
+        ctx.moveTo(player.x + 10, player.y + 2 + hopY * 0.7);
+        ctx.lineTo(player.x + 20, player.y + 8 + armSwing + hopY * 0.7);
+        ctx.stroke();
+
+        // HUGE BOBBLEHEAD with user's face!
+        const headR = 30;
+        const headX = player.x;
+        const headY = player.y - 26 + hopY;
+        ctx.save();
+        ctx.translate(headX, headY);
+        ctx.rotate(wobbleAng);
+        ctx.scale(player.dir * squashX * happyScale, squashY * happyScale);
+
+        // White comic sticker border
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, headR + 3, 0, Math.PI * 2);
         ctx.fill();
-        // Conical Hat (Nón lá)
+
+        if (avatarReady) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, headR, 0, Math.PI * 2);
+          ctx.clip();
+          // Zoom slightly so the goofy big smile fills the circle nicely
+          ctx.drawImage(avatarImg, -headR - 2, -headR - 2, (headR + 2) * 2, (headR + 2) * 2);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(0, 0, headR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cute rosy anime blush cheeks for extra goofy vibe
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(-15, 6, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(15, 6, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny tilted conical farmer hat (nón lá mini đội lệch siêu tếu)
+        ctx.save();
+        ctx.translate(6, -headR + 3);
+        ctx.rotate(0.24);
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.moveTo(player.x, player.y - 34 + bobY);
-        ctx.lineTo(player.x - 20, player.y - 17 + bobY);
-        ctx.lineTo(player.x + 20, player.y - 17 + bobY);
+        ctx.moveTo(0, -15);
+        ctx.lineTo(-17, 2);
+        ctx.lineTo(17, 2);
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = '#a16207';
         ctx.lineWidth = 2;
         ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+
+        // Goofy speech bubble above big head
+        if (player.speechTimer > 0 && player.speech) {
+          ctx.save();
+          ctx.font = '800 11px Inter, sans-serif';
+          const tw = ctx.measureText(player.speech).width;
+          const bw = tw + 18;
+          const bh = 24;
+          const bx = headX - bw / 2;
+          const by = headY - headR - 38;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          roundRect(bx, by, bw, bh, 12);
+          ctx.fill();
+          ctx.strokeStyle = '#84cc16';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(player.speech, headX, by + 16);
+          ctx.restore();
+        }
         ctx.restore();
 
         // Particles
