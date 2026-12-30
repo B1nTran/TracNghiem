@@ -375,7 +375,7 @@
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
       }
 
-      // Player entity (Big Bobblehead Goofy Farmer!)
+      // Player entity (Big Bobblehead Goofy Farmer with REAL face!)
       const player = {
         x: WORLD_W / 2,
         y: 235,
@@ -384,22 +384,22 @@
         dir: 1,
         walkPhase: 0,
         happyTimer: 0,
-        speech: 'Trồng chanh thôi ba ơi! 🍋',
-        speechTimer: 3.5,
+        speech: 'Trồng chanh thôi ba Toi ơi! 🍋',
+        speechTimer: 4.0,
         radius: 22
       };
 
       const MEME_QUOTES = [
-        'Chanh tới công chuyện! 🍋',
-        'Giàu to rồi ba ơi! 🤑',
-        'Đỉnh nóc kịch trần! 🔥',
-        'Tưới lẹ kẻo héo! 💧',
-        'Ôn Sử Tin kiếm lúa! 📚',
-        'Vua chanh tương lai! 👑',
-        'Hehe chanh ngon quá! 😁'
+        'Trồng chanh thôi ba Toi ơi! 🍋',
+        'Trồng chanh thôi ba Toi ơi! 🍋',
+        'Giàu to rồi ba Toi ơi! 🤑',
+        'Tưới lẹ kẻo héo ba Toi ơi! 💧',
+        'Chanh tới công chuyện ba Toi ơi! 🔥',
+        'Ôn Sử Tin kiếm lúa ba Toi ơi! 📚',
+        'Hehe chanh ngon quá ba Toi ơi! 😁'
       ];
 
-      function sayMeme(customText, dur = 2.4) {
+      function sayMeme(customText, dur = 3.2) {
         player.speech = customText || MEME_QUOTES[Math.floor(Math.random() * MEME_QUOTES.length)];
         player.speechTimer = dur;
       }
@@ -407,7 +407,7 @@
       const avatarImg = new Image();
       let avatarReady = false;
       avatarImg.onload = () => { avatarReady = true; };
-      avatarImg.src = './avatar.jpg?v=20261230b';
+      avatarImg.src = './avatar-real.png?v=20261230c';
       if (avatarImg.complete && avatarImg.naturalWidth > 0) avatarReady = true;
 
       // Visual FX pools
@@ -1191,6 +1191,10 @@
       let secTick = 0;
       setInterval(() => {
         secTick++;
+        // Periodically remind "Trồng chanh thôi ba Toi ơi!" every ~12 seconds
+        if (secTick % 12 === 0 && player.speechTimer <= 0 && !modalOpen) {
+          sayMeme(secTick % 24 === 0 ? 'Trồng chanh thôi ba Toi ơi! 🍋' : null, 3.2);
+        }
         const now = Date.now();
         if (now >= weatherEndsAt) {
           currentWeather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
@@ -1480,7 +1484,7 @@
         ctx.lineTo(player.x + 20, player.y + 8 + armSwing + hopY * 0.7);
         ctx.stroke();
 
-        // HUGE BOBBLEHEAD with custom hilarious cartoon avatar!
+        // HUGE BOBBLEHEAD with REAL face + goofy tilted mini nón lá!
         const headR = 34;
         const headX = player.x;
         const headY = player.y - 30 + hopY;
@@ -1503,14 +1507,49 @@
           ctx.beginPath();
           ctx.arc(0, 0, headR, 0, Math.PI * 2);
           ctx.clip();
-          ctx.drawImage(avatarImg, -headR - 2, -headR - 2, (headR + 2) * 2, (headR + 2) * 2);
+          // Preserve aspect ratio (cover) so the real face looks super crisp & funny!
+          const iw = avatarImg.naturalWidth || 100;
+          const ih = avatarImg.naturalHeight || 100;
+          const box = (headR + 3) * 2;
+          const sc = Math.max(box / iw, box / ih);
+          const dw = iw * sc;
+          const dh = ih * sc;
+          ctx.drawImage(avatarImg, -dw / 2, -dh / 2, dw, dh);
           ctx.restore();
         } else {
-          ctx.fillStyle = '#a3e635';
+          ctx.fillStyle = '#fde68a';
           ctx.beginPath();
           ctx.arc(0, 0, headR, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // Cute rosy blush cheeks
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(-16, 7, 6.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(16, 7, 6.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Funny tiny tilted Vietnamese conical hat (nón lá mini đội lệch)
+        ctx.save();
+        ctx.translate(8, -headR + 2);
+        ctx.rotate(0.26);
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(0, -17);
+        ctx.lineTo(-19, 3);
+        ctx.lineTo(19, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Little green lemon leaf on hat
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.ellipse(10, -4, 6, 3, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         ctx.restore();
 
