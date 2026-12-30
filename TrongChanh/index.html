@@ -378,7 +378,7 @@
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
       }
 
-      // Auto-sync score to online Leaderboard (debounced, silent)
+      // Auto-sync score to online Leaderboard (debounced 2.5s, silent)
       let autoSyncTimer = null;
       let lastSyncedEarned = -1;
       function scheduleAutoSyncLB() {
@@ -386,7 +386,7 @@
         clearTimeout(autoSyncTimer);
         autoSyncTimer = setTimeout(() => {
           syncLB(true);
-        }, 5000);
+        }, 2500);
       }
 
       // Player entity (Big Bobblehead Goofy Farmer with REAL face!)
@@ -1144,31 +1144,42 @@
         if (card) card.outerHTML = renderQuizCardHtml(q, idx, subj);
       }
 
-      // Online Leaderboard Modal
+      // Online Leaderboard Modal (exact textdb.dev protocol matching TinHoc/app.js)
       async function fetchLB() {
         try {
-          const res = await fetch(LB_API + '?t=' + Date.now());
+          const res = await fetch(LB_API, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           const text = await res.text();
-          const parsed = text ? JSON.parse(text) : [];
-          lbData = Array.isArray(parsed) ? parsed : [];
+          if (!text || !text.trim()) {
+            lbData = [];
+            return;
+          }
+          let parsed = JSON.parse(text);
+          if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+          if (parsed && Array.isArray(parsed.entries)) lbData = parsed.entries;
+          else if (Array.isArray(parsed)) lbData = parsed;
+          else lbData = [];
         } catch {
-          lbData = [];
+          // Keep existing lbData if network hiccup
         }
       }
 
       async function openLbModal() {
+        const myName = getPlayerDisplayName();
         showModal(`
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-lg font-black text-amber-300">🏆 BXH Đại Gia Vườn Chanh</h2>
-              <p class="text-xs text-slate-400">Tổng xu bạn kiếm: <strong class="text-amber-300 font-mono">${state.totalEarned.toLocaleString('vi-VN')} 🪙</strong> • ${state.harvested} 🍋 • ${state.quizSolved} câu Sử/Tin</p>
+              <p class="text-xs text-slate-400">
+                ${myName ? `<strong class="text-white">${esc(myName)}</strong> • ` : ''}Tổng xu: <strong class="text-amber-300 font-mono">${state.totalEarned.toLocaleString('vi-VN')} 🪙</strong> • ${state.harvested} 🍋 • ${state.quizSolved} câu Sử/Tin
+              </p>
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
           </div>
-          <div id="lb-modal-list" class="space-y-1.5 text-xs py-2 text-center text-slate-400">Đang đồng bộ &amp; tải bảng xếp hạng...</div>
+          <div id="lb-modal-list" class="space-y-1.5 text-xs py-2 text-center text-slate-400">Đang tự động gửi điểm &amp; tải bảng xếp hạng...</div>
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-            <span class="text-[11px] text-emerald-300 font-semibold">✓ Tự động gửi điểm lên BXH</span>
-            <button onclick="window.__farm.syncLB(false)" class="px-4 py-2 rounded-full text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">Cập nhật ngay ⬆️</button>
+            <span id="lb-sync-status" class="text-[11px] text-emerald-300 font-semibold">✓ Tự động gửi điểm lên BXH</span>
+            <button onclick="window.__farm.changeName()" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/12 hover:bg-white/25 text-white cursor-pointer">Đổi tên</button>
           </div>
         `);
         await syncLB(true);
@@ -1179,10 +1190,10 @@
         const box = document.getElementById('lb-modal-list');
         if (!box) return;
         if (!lbData.length) {
-          box.innerHTML = '<div class="py-4 text-slate-400">Chưa có ai lên BXH. Bấm "Gửi điểm lên BXH" để mở hàng Top 1! 🍋</div>';
+          box.innerHTML = '<div class="py-4 text-slate-400">Chưa có ai lên BXH. Chơi 1 chút điểm sẽ tự động lên Top 1! 🍋</div>';
           return;
         }
-        const sorted = [...lbData].sort((a, b) => (b.totalEarned || 0) - (a.totalEarned || 0)).slice(0, 12);
+        const sorted = [...lbData].sort((a, b) => (b.totalEarned || 0) - (a.totalEarned || 0)).slice(0, 15);
         box.innerHTML = sorted.map((e, i) => `
           <div class="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-between gap-2 text-left">
             <div class="flex items-center gap-2 min-w-0">
@@ -1207,18 +1218,30 @@
         return '';
       }
 
-      async function syncLB(silent = false) {
+      function ensurePlayerName() {
         let name = getPlayerDisplayName();
-        if (!name) {
-          if (silent) {
-            await fetchLB();
-            return;
-          }
-          name = (window.prompt('Nhập tên của bạn để tự động lưu lên BXH Vườn Chanh:') || '').trim();
-          if (!name) return;
-          try { localStorage.setItem('tin12_player', JSON.stringify({ name, className: '' })); } catch {}
-        }
-        if (!silent) showToast('Đang cập nhật BXH...');
+        if (name) return name;
+        // Auto-create a persistent guest name if not logged in yet so auto-sync NEVER skips!
+        const suffix = String(Math.floor(1000 + Math.random() * 9000));
+        const autoName = `Ba Toi #${suffix}`;
+        try { localStorage.setItem('tin12_player', JSON.stringify({ name: autoName, className: '' })); } catch {}
+        return autoName;
+      }
+
+      function changeName() {
+        const cur = getPlayerDisplayName();
+        const next = (window.prompt('Nhập tên hiển thị trên BXH Vườn Chanh:', cur) || '').trim();
+        if (!next) return;
+        try { localStorage.setItem('tin12_player', JSON.stringify({ name: next, className: '' })); } catch {}
+        lastSyncedEarned = -1;
+        openLbModal();
+      }
+
+      let syncInFlight = false;
+      async function syncLB(silent = false) {
+        if (syncInFlight) return;
+        syncInFlight = true;
+        const name = ensurePlayerName();
         try {
           await fetchLB();
           const idx = lbData.findIndex((e) => String(e.name || '').toLowerCase() === name.toLowerCase());
@@ -1235,17 +1258,22 @@
             lbData.push(entry);
           }
           lbData.sort((a, b) => (b.totalEarned || 0) - (a.totalEarned || 0));
-          lbData = lbData.slice(0, 50);
-          await fetch(LB_API, {
+          lbData = lbData.slice(0, 60);
+          const postRes = await fetch(LB_API, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'value=' + encodeURIComponent(JSON.stringify(lbData))
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ entries: lbData, updatedAt: Date.now() })
           });
+          if (!postRes.ok) throw new Error('HTTP ' + postRes.status);
           lastSyncedEarned = state.totalEarned;
           renderLbList();
-          if (!silent) showToast('Đã lên BXH Đại Gia thành công! 🏆');
+          const st = document.getElementById('lb-sync-status');
+          if (st) st.textContent = `✓ Đã tự gửi điểm lên BXH (${new Date().toLocaleTimeString('vi-VN')})`;
+          if (!silent) showToast('Đã cập nhật BXH Đại Gia! 🏆');
         } catch {
           if (!silent) showToast('Không thể kết nối BXH lúc này!');
+        } finally {
+          syncInFlight = false;
         }
       }
 
@@ -1773,7 +1801,8 @@
         resetQuiz,
         setQuizSubj: (subj) => { state.quizSubject = subj; quizTypeFilter = 'all'; saveState(); openQuizModal(subj); },
         setQuizFilter: (f) => { quizTypeFilter = f; openQuizModal(state.quizSubject); },
-        syncLB
+        syncLB,
+        changeName
       };
 
       document.getElementById('btn-main-action').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); performMainAction(); });
@@ -1792,6 +1821,7 @@
       });
 
       renderHud();
+      syncLB(true);
       requestAnimationFrame(loop);
     })();
   </script>
