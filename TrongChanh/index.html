@@ -232,7 +232,7 @@
           water: 100,
           quizSolved: 0,
           quizStreak: 0,
-          quizSubject: 'both', // 'both' | 'lichsu' | 'tinhoc'
+          quizSubject: null, // 'lichsu' | 'tinhoc'
           selectedSeed: 'ta',
           sound: true,
           upgrades: {
@@ -456,7 +456,7 @@
         if (target.kind === 'station') {
           const id = target.station.id;
           if (id === 'shop') openShopModal();
-          else if (id === 'quiz') openQuizModal();
+          else if (id === 'quiz') openQuizPickerModal();
           else if (id === 'lb') openLbModal();
           else if (id === 'well') {
             state.water = 100;
@@ -725,18 +725,15 @@
         openShopModal();
       }
 
-      // Real Lịch Sử 12 & Tin Học 12 Quiz Station
+      // Real Lịch Sử 12 & Tin Học 12 Quiz Station (pick 1 of 2 subjects)
       let activeQuizObj = null;
-      function pickQuizQuestion() {
+      function pickQuizQuestion(subj) {
         const ls = (window.CHANH_LS_DATA || []).map((q) => Object.assign({ _subj: 'Lịch Sử 12' }, q));
         const th = (window.CHANH_TH_DATA || []).map((q) => Object.assign({ _subj: 'Tin Học 12' }, q));
-        let pool = [];
-        if (state.quizSubject === 'lichsu') pool = ls;
-        else if (state.quizSubject === 'tinhoc') pool = th;
-        else pool = ls.concat(th);
+        const pool = subj === 'lichsu' ? ls : th;
         if (!pool.length) {
           return {
-            _subj: 'Tin Học 12',
+            _subj: subj === 'lichsu' ? 'Lịch Sử 12' : 'Tin Học 12',
             question: 'Thuộc tính CSS nào dùng để căn lề văn bản?',
             options: { A: 'line-height', B: 'text-align', C: 'font-style', D: 'text-indent' },
             answer: 'B',
@@ -750,28 +747,72 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
 
-      function openQuizModal() {
-        activeQuizObj = pickQuizQuestion();
-        const q = activeQuizObj;
+      function openQuizPickerModal() {
+        const lsCount = (window.CHANH_LS_DATA || []).length;
+        const thCount = (window.CHANH_TH_DATA || []).length;
         const streakBonus = Math.min(80, state.quizStreak * 15);
         const rewardCoins = 80 + streakBonus;
         showModal(`
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">📚 ${esc(q._subj)}</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">Thưởng: +${rewardCoins} 🪙 &amp; +1 ✨</span>
-                ${state.quizStreak > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">🔥 Chuỗi ${state.quizStreak}</span>` : ''}
-              </div>
-              <h2 class="text-base font-black text-white mt-1.5">Trạm Ôn Sử &amp; Tin 12</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">📚 Trạm Ôn Bài Kiếm Xu</span>
+              <h2 class="text-lg font-black text-white mt-1.5">Chọn 1 môn để ôn</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Trả lời đúng mỗi câu nhận <strong class="text-amber-300">+${rewardCoins} 🪙</strong> &amp; <strong class="text-fuchsia-300">+1 Phân bón ✨</strong></p>
             </div>
             <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0">✕</button>
           </div>
 
-          <div class="flex items-center gap-1.5 text-xs">
-            <button onclick="window.__farm.setQuizSubj('both')" class="px-3 py-1 rounded-full font-bold cursor-pointer ${state.quizSubject === 'both' ? 'bg-emerald-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Cả Sử &amp; Tin</button>
-            <button onclick="window.__farm.setQuizSubj('lichsu')" class="px-3 py-1 rounded-full font-bold cursor-pointer ${state.quizSubject === 'lichsu' ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Lịch Sử 12</button>
-            <button onclick="window.__farm.setQuizSubj('tinhoc')" class="px-3 py-1 rounded-full font-bold cursor-pointer ${state.quizSubject === 'tinhoc' ? 'bg-indigo-400 text-slate-950' : 'bg-white/10 text-slate-300'}">Tin Học 12</button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button type="button" onclick="window.__farm.setQuizSubj('lichsu')" class="p-4 rounded-2xl bg-amber-500/12 hover:bg-amber-500/22 border border-amber-400/40 text-left transition-all cursor-pointer space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🏛️</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200">${lsCount} câu</span>
+              </div>
+              <div class="text-base font-black text-amber-200">Lịch Sử 12</div>
+              <div class="text-xs text-slate-300 leading-relaxed">Kháng chiến chống Pháp, chống Mỹ &amp; Bảo vệ Tổ quốc</div>
+            </button>
+
+            <button type="button" onclick="window.__farm.setQuizSubj('tinhoc')" class="p-4 rounded-2xl bg-indigo-500/12 hover:bg-indigo-500/22 border border-indigo-400/40 text-left transition-all cursor-pointer space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">💻</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-200">${thCount} câu</span>
+              </div>
+              <div class="text-base font-black text-indigo-200">Tin Học 12</div>
+              <div class="text-xs text-slate-300 leading-relaxed">HTML, Bảng, Biểu mẫu &amp; CSS cơ bản (Bài 9 → 14)</div>
+            </button>
+          </div>
+        `);
+      }
+
+      function openQuizModal(forceSubj) {
+        const subj = forceSubj || state.quizSubject;
+        if (subj !== 'lichsu' && subj !== 'tinhoc') {
+          return openQuizPickerModal();
+        }
+        state.quizSubject = subj;
+        activeQuizObj = pickQuizQuestion(subj);
+        const q = activeQuizObj;
+        const streakBonus = Math.min(80, state.quizStreak * 15);
+        const rewardCoins = 80 + streakBonus;
+        const isSu = subj === 'lichsu';
+        showModal(`
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isSu ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/35'}">${isSu ? '🏛️ Lịch Sử 12' : '💻 Tin Học 12'}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">+${rewardCoins} 🪙 &amp; +1 ✨</span>
+                ${state.quizStreak > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">🔥 Chuỗi ${state.quizStreak}</span>` : ''}
+              </div>
+              <h2 class="text-base font-black text-white mt-1.5">Ôn ${isSu ? 'Lịch Sử 12' : 'Tin Học 12'} kiếm Xu</h2>
+            </div>
+            <button onclick="window.__farm.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0">✕</button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button onclick="window.__farm.setQuizSubj('lichsu')" class="px-3 py-1 rounded-full font-bold cursor-pointer ${isSu ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">🏛️ Lịch Sử 12</button>
+              <button onclick="window.__farm.setQuizSubj('tinhoc')" class="px-3 py-1 rounded-full font-bold cursor-pointer ${!isSu ? 'bg-indigo-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">💻 Tin Học 12</button>
+            </div>
           </div>
 
           <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 text-sm font-semibold leading-relaxed text-slate-100">
@@ -1349,15 +1390,15 @@
         buy: buyUpgrade,
         closeModal,
         answerQuiz,
-        nextQuiz: openQuizModal,
-        setQuizSubj: (subj) => { state.quizSubject = subj; saveState(); openQuizModal(); },
+        nextQuiz: () => openQuizModal(state.quizSubject),
+        setQuizSubj: (subj) => { state.quizSubject = subj; saveState(); openQuizModal(subj); },
         syncLB
       };
 
       document.getElementById('btn-main-action').addEventListener('click', performMainAction);
       document.getElementById('btn-fert-action').addEventListener('click', performFertilize);
       document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
-      document.getElementById('btn-open-quiz').addEventListener('click', openQuizModal);
+      document.getElementById('btn-open-quiz').addEventListener('click', openQuizPickerModal);
       document.getElementById('btn-open-lb').addEventListener('click', openLbModal);
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.sound = !state.sound;
